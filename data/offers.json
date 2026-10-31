@@ -1,0 +1,95 @@
+{
+  "as_of": "2026-10-31",
+  "note": "Offers are valid only inside their start/end dates (inclusive, America/New_York). Past offers are history, never current offers. Read from client graphics and Instagram screenshots; verify terms with the client.",
+  "offers": [
+    {
+      "id": "matcha_launch_voucher",
+      "name": "Launch Weekend Exclusive: free-drink voucher with any Matcha Series drink",
+      "type": "voucher_next_visit",
+      "start": "2026-10-30",
+      "end": "2026-11-01",
+      "items": "any Matcha Series drink",
+      "mechanic": "Buy any Matcha Series drink, get a voucher for a FREE one on your next visit",
+      "locations": "not stated on the graphics",
+      "time_window": null,
+      "fine_print": [],
+      "source": "HQ Matcha Series relaunch graphics (4 files), received Oct 30, 2026",
+      "confirmed": true,
+      "notes": "No fine print appears on the graphics. HQ must confirm voucher terms (redemption window, expiry, toppings, locations) before any copy repeats them."
+    },
+    {
+      "id": "matcha_bogo_2026_02_27",
+      "name": "Matcha BOGO, one day only",
+      "type": "bogo",
+      "start": "2026-02-27",
+      "end": "2026-02-27",
+      "items": "matcha drink (exact item not readable in the screenshot)",
+      "mechanic": "BOGO; the discount applies to the lower-priced drink",
+      "locations": "all locations, in-store only",
+      "time_window": null,
+      "fine_print": [
+        "Toppings are not included and are charged (text partly cut off in the screenshot)",
+        "The discount applies to the lower-priced drink",
+        "Cannot be combined with other promotions (text partly cut off)",
+        "Available while supplies last"
+      ],
+      "source": "Instagram post, 24 Feb 2026, caption \"Matcha Time!\"",
+      "confirmed": false,
+      "notes": "Headline and date line are blurred in the screenshot. The date matches the middle Friday in the client's sales list."
+    },
+    {
+      "id": "b2g1_happy_hour_2025_12",
+      "name": "Happy Hour: Buy 2 Get 1 FREE",
+      "type": "b2g1",
+      "start": "2025-12-01",
+      "end": "2025-12-12",
+      "items": "drinks (toppings not included)",
+      "mechanic": "Buy 2, get 1 free; the lowest-priced drink is free",
+      "locations": "Pittsburgh only",
+      "time_window": "Monday-Friday, 5:00 PM-8:00 PM",
+      "fine_print": [
+        "Topping not included",
+        "Valid only at Pittsburgh",
+        "Cannot be combined with other promotions",
+        "Lowest-priced drink will be free"
+      ],
+      "source": "Instagram post, 2 Dec 2025",
+      "confirmed": true,
+      "notes": null
+    },
+    {
+      "id": "roasted_oolong_dollar_off_2025_06",
+      "name": "Roasted Oolong Milk Tea: $1 OFF",
+      "type": "dollar_off",
+      "start": "2025-06-02",
+      "end": "2025-07-06",
+      "items": "Roasted Oolong Milk Tea",
+      "mechanic": "$1 OFF (caption is cut off after \"per\")",
+      "locations": "not stated",
+      "time_window": null,
+      "fine_print": [
+        "Limited quantities are available, and the offer is valid only while supplies last",
+        "Cannot be combined with any other promotions",
+        "Wushiland Boba retains the right to make the final interpretation of this promotion"
+      ],
+      "source": "Instagram post, 2 Jun 2025",
+      "confirmed": false,
+      "notes": "Exact unit of the $1 discount is cut off in the caption."
+    },
+    {
+      "id": "taro_bogo_2026_04_17",
+      "name": "Taro BOGO",
+      "type": "bogo",
+      "start": "2026-04-17",
+      "end": "2026-04-17",
+      "items": "taro drink (exact item unknown)",
+      "mechanic": "BOGO (terms unknown)",
+      "locations": "unknown",
+      "time_window": null,
+      "fine_print": [],
+      "source": "Inferred from the middle date of the client's Taro BOGO sales list (Apr 3 - May 1, 2026); no graphic seen",
+      "confirmed": false,
+      "notes": "Date is inferred. Confirm with the client."
+    }
+  ]
+}

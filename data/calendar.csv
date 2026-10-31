@@ -1,0 +1,336 @@
+date,cmu_status,pitt_status,notes,approximate
+2026-10-01,semester,semester,,false
+2026-10-02,semester,semester,,false
+2026-10-03,semester,semester,,false
+2026-10-04,semester,semester,,false
+2026-10-05,semester,semester,,false
+2026-10-06,semester,semester,,false
+2026-10-07,semester,semester,,false
+2026-10-08,semester,semester,,false
+2026-10-09,semester,break,Pitt: Fall Break for Students,false
+2026-10-10,semester,break,Pitt: Fall Break for Students,false
+2026-10-11,semester,break,Pitt: Fall Break for Students,false
+2026-10-12,break,semester,CMU: Fall Break (no classes),false
+2026-10-13,break,semester,CMU: Fall Break (no classes),false
+2026-10-14,break,semester,CMU: Fall Break (no classes),false
+2026-10-15,break,semester,CMU: Fall Break (no classes),false
+2026-10-16,break,semester,CMU: Fall Break (no classes),false
+2026-10-17,semester,semester,,false
+2026-10-18,semester,semester,,false
+2026-10-19,semester,semester,,false
+2026-10-20,semester,semester,,false
+2026-10-21,semester,semester,,false
+2026-10-22,semester,semester,,false
+2026-10-23,semester,semester,,false
+2026-10-24,semester,semester,,false
+2026-10-25,semester,semester,,false
+2026-10-26,semester,semester,,false
+2026-10-27,semester,semester,,false
+2026-10-28,semester,semester,,false
+2026-10-29,semester,semester,,false
+2026-10-30,semester,semester,,false
+2026-10-31,semester,semester,,false
+2026-11-01,semester,semester,,false
+2026-11-02,semester,semester,,false
+2026-11-03,semester,semester,,false
+2026-11-04,semester,semester,,false
+2026-11-05,semester,semester,,false
+2026-11-06,semester,semester,,false
+2026-11-07,semester,semester,,false
+2026-11-08,semester,semester,,false
+2026-11-09,semester,semester,,false
+2026-11-10,semester,semester,,false
+2026-11-11,semester,semester,,false
+2026-11-12,semester,semester,,false
+2026-11-13,semester,semester,,false
+2026-11-14,semester,semester,,false
+2026-11-15,semester,semester,,false
+2026-11-16,semester,semester,,false
+2026-11-17,semester,semester,,false
+2026-11-18,semester,semester,,false
+2026-11-19,semester,semester,,false
+2026-11-20,semester,semester,,false
+2026-11-21,semester,semester,,false
+2026-11-22,semester,break,Pitt: Thanksgiving Recess for Students,false
+2026-11-23,semester,break,Pitt: Thanksgiving Recess for Students,false
+2026-11-24,semester,break,Pitt: Thanksgiving Recess for Students,false
+2026-11-25,break,break,CMU: Thanksgiving Break (no classes Wed Nov 25; university closed Nov 26-27) | Pitt: Thanksgiving Recess for Students,false
+2026-11-26,break,break,CMU: Thanksgiving Break (no classes Wed Nov 25; university closed Nov 26-27) | Pitt: Thanksgiving Recess for Students,false
+2026-11-27,break,break,CMU: Thanksgiving Break (no classes Wed Nov 25; university closed Nov 26-27) | Pitt: Thanksgiving Recess for Students,false
+2026-11-28,break,break,CMU: Thanksgiving Break (no classes Wed Nov 25; university closed Nov 26-27) | Pitt: Thanksgiving Recess for Students,false
+2026-11-29,break,break,CMU: Thanksgiving Break (no classes Wed Nov 25; university closed Nov 26-27) | Pitt: Thanksgiving Recess for Students,false
+2026-11-30,semester,semester,CMU: Last day of classes is Fri Dec 4 | Pitt: Classes resume; last day of undergrad day classes Dec 4,false
+2026-12-01,semester,semester,CMU: Last day of classes is Fri Dec 4 | Pitt: Classes resume; last day of undergrad day classes Dec 4,false
+2026-12-02,semester,semester,CMU: Last day of classes is Fri Dec 4 | Pitt: Classes resume; last day of undergrad day classes Dec 4,false
+2026-12-03,semester,semester,CMU: Last day of classes is Fri Dec 4 | Pitt: Classes resume; last day of undergrad day classes Dec 4,false
+2026-12-04,semester,semester,CMU: Last day of classes is Fri Dec 4 | Pitt: Classes resume; last day of undergrad day classes Dec 4,false
+2026-12-05,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12,true
+2026-12-06,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12,true
+2026-12-07,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12,true
+2026-12-08,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12,true
+2026-12-09,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12,true
+2026-12-10,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12,true
+2026-12-11,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12,true
+2026-12-12,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12,true
+2026-12-13,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Winter Recess for Students; residence halls close Dec 13,true
+2026-12-14,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Winter Recess for Students; residence halls close Dec 13,true
+2026-12-15,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Winter Recess for Students; residence halls close Dec 13,true
+2026-12-16,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-17,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-18,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-19,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-20,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-21,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-22,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-23,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-24,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-25,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-26,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-27,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-28,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-29,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-30,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2026-12-31,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-01,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-02,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-03,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-04,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-05,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-06,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-07,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-08,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-09,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-10,break,break,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Winter Recess for Students; residence halls close Dec 13,false
+2027-01-11,break,semester,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Spring classes begin Jan 11,false
+2027-01-12,break,semester,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Spring classes begin Jan 11,false
+2027-01-13,break,semester,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Spring classes begin Jan 11,false
+2027-01-14,break,semester,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Spring classes begin Jan 11,false
+2027-01-15,break,semester,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Spring classes begin Jan 11,false
+2027-01-16,break,semester,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Spring classes begin Jan 11,false
+2027-01-17,break,semester,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Spring classes begin Jan 11,false
+2027-01-18,break,semester,CMU: Winter break; university closed on holiday days (see PDF); MLK Day Jan 18 | Pitt: Spring classes begin Jan 11,false
+2027-01-19,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-20,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-21,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-22,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-23,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-24,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-25,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-26,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-27,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-28,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-29,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-30,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-01-31,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-01,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-02,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-03,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-04,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-05,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-06,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-07,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-08,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-09,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-10,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-11,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-12,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-13,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-14,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-15,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-16,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-17,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-18,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-19,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-20,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-21,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-22,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-23,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-24,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-25,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-26,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-27,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-02-28,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-03-01,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-03-02,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-03-03,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-03-04,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-03-05,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-03-06,semester,semester,CMU: First day of spring classes is Tue Jan 19 | Pitt: Spring classes begin Jan 11,false
+2027-03-07,break,break,CMU: Spring Break (no classes Mar 8-12) | Pitt: Spring Recess for Students (university closed Fri Mar 12),false
+2027-03-08,break,break,CMU: Spring Break (no classes Mar 8-12) | Pitt: Spring Recess for Students (university closed Fri Mar 12),false
+2027-03-09,break,break,CMU: Spring Break (no classes Mar 8-12) | Pitt: Spring Recess for Students (university closed Fri Mar 12),false
+2027-03-10,break,break,CMU: Spring Break (no classes Mar 8-12) | Pitt: Spring Recess for Students (university closed Fri Mar 12),false
+2027-03-11,break,break,CMU: Spring Break (no classes Mar 8-12) | Pitt: Spring Recess for Students (university closed Fri Mar 12),false
+2027-03-12,break,break,CMU: Spring Break (no classes Mar 8-12) | Pitt: Spring Recess for Students (university closed Fri Mar 12),false
+2027-03-13,break,break,CMU: Spring Break (no classes Mar 8-12) | Pitt: Spring Recess for Students (university closed Fri Mar 12),false
+2027-03-14,break,break,CMU: Spring Break (no classes Mar 8-12) | Pitt: Spring Recess for Students (university closed Fri Mar 12),false
+2027-03-15,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-16,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-17,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-18,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-19,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-20,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-21,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-22,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-23,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-24,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-25,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-26,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-27,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-28,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-29,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-30,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-03-31,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-01,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-02,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-03,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-04,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-05,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-06,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-07,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-08,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-09,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-10,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-11,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-12,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-13,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-14,semester,semester,CMU: Mini-4 classes begin Mar 15,false
+2027-04-15,carnival,semester,CMU: CMU Spring Carnival (Thu-Sat per calendar grid),true
+2027-04-16,carnival,semester,CMU: CMU Spring Carnival (Thu-Sat per calendar grid),true
+2027-04-17,carnival,semester,CMU: CMU Spring Carnival (Thu-Sat per calendar grid),true
+2027-04-18,semester,semester,CMU: Last day of classes about Apr 30,true
+2027-04-19,semester,semester,CMU: Last day of classes about Apr 30,true
+2027-04-20,semester,semester,CMU: Last day of classes about Apr 30,true
+2027-04-21,semester,semester,CMU: Last day of classes about Apr 30,true
+2027-04-22,semester,semester,CMU: Last day of classes about Apr 30,true
+2027-04-23,semester,semester,CMU: Last day of classes about Apr 30,true
+2027-04-24,semester,finals,CMU: Last day of classes about Apr 30 | Pitt: Reading Day Apr 24; undergrad finals Apr 26-30; term ends May 1,true
+2027-04-25,semester,finals,CMU: Last day of classes about Apr 30 | Pitt: Reading Day Apr 24; undergrad finals Apr 26-30; term ends May 1,true
+2027-04-26,semester,finals,CMU: Last day of classes about Apr 30 | Pitt: Reading Day Apr 24; undergrad finals Apr 26-30; term ends May 1,true
+2027-04-27,semester,finals,CMU: Last day of classes about Apr 30 | Pitt: Reading Day Apr 24; undergrad finals Apr 26-30; term ends May 1,true
+2027-04-28,semester,finals,CMU: Last day of classes about Apr 30 | Pitt: Reading Day Apr 24; undergrad finals Apr 26-30; term ends May 1,true
+2027-04-29,semester,finals,CMU: Last day of classes about Apr 30 | Pitt: Reading Day Apr 24; undergrad finals Apr 26-30; term ends May 1,true
+2027-04-30,semester,finals,CMU: Last day of classes about Apr 30 | Pitt: Reading Day Apr 24; undergrad finals Apr 26-30; term ends May 1,true
+2027-05-01,finals,finals,CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Apr 24; undergrad finals Apr 26-30; term ends May 1,true
+2027-05-02,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Between spring and summer terms; residence halls close May 2,true
+2027-05-03,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Between spring and summer terms; residence halls close May 2,true
+2027-05-04,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Between spring and summer terms; residence halls close May 2,true
+2027-05-05,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Between spring and summer terms; residence halls close May 2,true
+2027-05-06,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Between spring and summer terms; residence halls close May 2,true
+2027-05-07,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Between spring and summer terms; residence halls close May 2,true
+2027-05-08,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Between spring and summer terms; residence halls close May 2,true
+2027-05-09,finals,break,CMU: Reading/exam period; exact exam days vary by course | Pitt: Between spring and summer terms; residence halls close May 2,true
+2027-05-10,finals,summer_session,CMU: Reading/exam period; exact exam days vary by course | Pitt: Summer term; fewer students on campus,true
+2027-05-11,finals,summer_session,CMU: Reading/exam period; exact exam days vary by course | Pitt: Summer term; fewer students on campus,true
+2027-05-12,finals,summer_session,CMU: Reading/exam period; exact exam days vary by course | Pitt: Summer term; fewer students on campus,true
+2027-05-13,finals,summer_session,CMU: Reading/exam period; exact exam days vary by course | Pitt: Summer term; fewer students on campus,true
+2027-05-14,finals,summer_session,CMU: Reading/exam period; exact exam days vary by course | Pitt: Summer term; fewer students on campus,true
+2027-05-15,finals,summer_session,CMU: Reading/exam period; exact exam days vary by course | Pitt: Summer term; fewer students on campus,true
+2027-05-16,break,summer_session,CMU: Commencement Sun May 16 | Pitt: Summer term; fewer students on campus,false
+2027-05-17,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-18,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-19,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-20,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-21,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-22,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-23,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-24,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-25,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-26,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-27,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-28,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-29,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-30,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-05-31,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-01,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-02,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-03,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-04,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-05,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-06,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-07,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-08,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-09,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-10,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-11,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-12,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-13,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-14,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-15,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-16,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-17,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-18,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-19,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-20,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-21,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-22,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-23,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-24,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-25,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-26,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-27,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-28,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-29,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-06-30,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-01,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-02,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-03,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-04,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-05,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-06,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-07,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-08,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-09,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-10,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-11,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-12,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-13,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-14,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-15,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-16,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-17,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-18,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-19,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-20,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-21,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-22,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-23,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-24,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-25,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-26,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-27,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-28,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-29,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-30,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-07-31,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-08-01,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-08-02,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-08-03,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-08-04,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-08-05,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-08-06,summer_session,summer_session,CMU: Summer semester; fewer students on campus | Pitt: Summer term; fewer students on campus,false
+2027-08-07,no_data,summer_session,CMU: Fall 2027 calendar not provided | Pitt: Summer term; fewer students on campus,false
+2027-08-08,no_data,summer_session,CMU: Fall 2027 calendar not provided | Pitt: Summer term; fewer students on campus,false
+2027-08-09,no_data,summer_session,CMU: Fall 2027 calendar not provided | Pitt: Summer term; fewer students on campus,false
+2027-08-10,no_data,summer_session,CMU: Fall 2027 calendar not provided | Pitt: Summer term; fewer students on campus,false
+2027-08-11,no_data,summer_session,CMU: Fall 2027 calendar not provided | Pitt: Summer term; fewer students on campus,false
+2027-08-12,no_data,summer_session,CMU: Fall 2027 calendar not provided | Pitt: Summer term; fewer students on campus,false
+2027-08-13,no_data,summer_session,CMU: Fall 2027 calendar not provided | Pitt: Summer term; fewer students on campus,false
+2027-08-14,no_data,summer_session,CMU: Fall 2027 calendar not provided | Pitt: Summer term; fewer students on campus,false
+2027-08-15,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-16,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-17,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-18,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-19,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-20,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-21,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-22,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-23,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-24,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-25,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-26,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-27,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-28,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-29,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-30,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false
+2027-08-31,no_data,no_data,CMU: Fall 2027 calendar not provided | Pitt: Fall 2027 calendar not provided,false

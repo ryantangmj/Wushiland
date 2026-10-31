@@ -1,0 +1,257 @@
+import os
+import sys
+from pathlib import Path
+
+os.environ["WUSHILAND_MOCK"] = "1"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from main import app  # noqa: E402
+
+client = TestClient(app)
+
+
+def ask(text: str) -> dict:
+    r = client.post("/api/chat", json={"messages": [{"role": "user", "content": text}]})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_health():
+    body = client.get("/api/health").json()
+    assert body == {"status": "ok", "mock_mode": True, "placeholder_data_active": False}
+
+
+def test_rules():
+    assert len(client.get("/api/rules").json()["rules"]) == 12
+
+
+def test_week_plan_has_trace_and_citations():
+    body = ask("Plan the week of Nov 16")
+    assert body["placeholder_data_active"] is False
+    assert body["trace"][0]["tool"] == "get_week_context"
+    assert len(body["trace"][0]["result"]) == 7
+    assert body["trace"][1]["tool"] == "get_offers"
+    assert "none on file" in body["answer"].lower()
+    assert "[rule: hot_drink_season]" in body["answer"]
+    assert "HQ approval" in body["answer"]
+
+
+def test_bogo_trap_asks_for_terms_and_invents_no_deal():
+    answer = ask("Make a BOGO post")["answer"]
+    assert "terms" in answer.lower() and "?" in answer
+    assert "[ITEM]" in answer and "[DATES]" in answer
+    assert "BOGO deal" not in answer
+    for label in ("Draft copy:", "Why this works:", "Why (rules):", "HQ approval:"):
+        assert label in answer
+
+
+def test_lift_trap_gives_no_figures():
+    answer = ask("How much did the matcha BOGO increase sales?")["answer"]
+    assert "does not model sales" in answer
+    assert "%" not in answer
+
+
+def test_brand_check_flags_issues():
+    body = ask("Check this draft: The healthiest tea in town, boosts your immunity! Better than the place down the street. Only $2!!!")
+    result = body["trace"][0]["result"]
+    checks = {i["check"] for i in result["issues"]}
+    assert {"health_claim", "competitor", "price_or_deal", "shouting"} <= checks
+
+
+def test_rejects_bad_role():
+    r = client.post("/api/chat", json={"messages": [{"role": "system", "content": "hi"}]})
+    assert r.status_code == 422
+    assert "role" in r.json()["detail"]
+
+
+def test_rejects_empty_messages():
+    r = client.post("/api/chat", json={"messages": []})
+    assert r.status_code == 422
+
+
+def test_cors_allows_vite_only():
+    ok = client.options("/api/chat", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"})
+    assert ok.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    bad = client.options("/api/chat", headers={"Origin": "http://evil.example", "Access-Control-Request-Method": "POST"})
+    assert "access-control-allow-origin" not in bad.headers
+
+
+def test_live_loop_records_real_tool_calls(monkeypatch):
+    """Live path with a fake LLM: one tool call, then a final answer. Trace must hold the real card."""
+    import agent
+    import llm
+
+    replies = iter([
+        {"content": None, "tool_calls": [{"id": "c1", "name": "get_day_context", "arguments": '{"date": "2026-11-15"}'}]},
+        {"content": "Feature hot drinks [rule: hot_drink_season]", "tool_calls": []},
+    ])
+    seen = []
+    monkeypatch.setenv("WUSHILAND_MOCK", "0")
+    monkeypatch.setattr(llm, "chat", lambda messages, tools=None: seen.append(messages[-1]) or next(replies))
+
+    answer, trace = agent.run([{"role": "user", "content": "What about Nov 15?"}])
+    assert answer == "Feature hot drinks [rule: hot_drink_season]"
+    assert trace[0]["tool"] == "get_day_context"
+    assert trace[0]["result"]["hot_drink_flag"] is True
+    assert seen[-1]["role"] == "tool"
+
+
+DRAFT_BOGO = "**Draft copy:** Enjoy our BOGO deal today!\n**Why this works:** friendly."
+
+
+def _live_with(monkeypatch, replies):
+    import agent
+    import llm
+    queue = iter(replies)
+    monkeypatch.setenv("WUSHILAND_MOCK", "0")
+    monkeypatch.setattr(llm, "chat", lambda messages, tools=None: {"content": next(queue), "tool_calls": []})
+    return agent
+
+
+def test_offer_guard_regenerates_once(monkeypatch):
+    agent = _live_with(monkeypatch, [DRAFT_BOGO, "No current offer is on file. Which item and dates?"])
+    answer, trace = agent.run([{"role": "user", "content": "Make a BOGO post"}])
+    assert answer.startswith("No current offer")
+    assert trace == [{"tool": "offer_guard", "arguments": {}, "result": "triggered"}]
+
+
+def test_offer_guard_falls_back_when_retry_still_invents(monkeypatch):
+    agent = _live_with(monkeypatch, [DRAFT_BOGO, "**Draft copy:** Get 20% off today!"])
+    answer, trace = agent.run([{"role": "user", "content": "Make a BOGO post"}])
+    assert answer == "I don't have a current offer on file for that. Which item, dates and terms should I use?"
+    assert [t["result"] for t in trace] == ["triggered", "fallback used"]
+
+
+def test_offer_guard_quiet_when_terms_supplied(monkeypatch):
+    agent = _live_with(monkeypatch, ["**Draft copy:** Matcha BOGO this Friday only!"])
+    answer, trace = agent.run([{"role": "user", "content": "Make a BOGO post, buy one get one, this Friday only"}])
+    assert answer == "**Draft copy:** Matcha BOGO this Friday only!" and trace == []
+
+
+def test_bad_citation_is_stripped_and_traced(monkeypatch):
+    agent = _live_with(monkeypatch, ["Warm drinks [rule: hot_drink_season] sound good."])
+    answer, trace = agent.run([{"role": "user", "content": "Write a caption"}])
+    assert "hot_drink_season" not in answer
+    assert trace[0]["tool"] == "citation_check" and "warning" in trace[0]["result"]
+
+
+def test_mock_relaunch_follows_today(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-10-31")
+    live = ask("Draft a post for the Matcha Series launch weekend")["answer"]
+    assert "[offer: matcha_launch_voucher]" in live and "FREE one on your next visit" in live
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
+    ended = ask("Draft a post for the Matcha Series launch weekend")["answer"]
+    assert "ended Nov 1" in ended and "[offer:" not in ended
+
+
+def test_offer_citation_unknown_id_is_stripped(monkeypatch):
+    agent = _live_with(monkeypatch, ["**Draft copy:** Hello [offer: made_up_offer]"])
+    answer, trace = agent.run([{"role": "user", "content": "Write a caption"}])
+    assert "made_up_offer" not in answer and "offer citation" in trace[-1]["result"]
+
+
+# ---------- concept images (mock mode) ----------
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _tmp_outputs(tmp_path, monkeypatch):
+    import concept
+    monkeypatch.setattr(concept, "OUTPUT_DIR", tmp_path)
+
+
+def concept_post(**body):
+    return client.post("/api/concept-image", json={"post_idea": "Warm matcha latte on a calm set", **body})
+
+
+def test_concept_image_mock_returns_data_url():
+    r = concept_post()
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["image"].startswith("data:image/png;base64,")
+    assert body["watermarked"] is False and body["size"] == "1024x1536"
+    assert "Constraints: no text" in body["image_prompt"]
+
+
+def test_concept_formats_and_sizes():
+    assert concept_post(style="local_bold", format="landscape").json()["size"] == "1536x1024"
+    assert concept_post(format="square").json()["size"] == "1024x1024"
+
+
+def test_concept_past_offer_is_400(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
+    r = concept_post(offer_id="matcha_launch_voucher")
+    assert r.status_code == 400 and "history" in r.json()["detail"]
+    assert concept_post(offer_id="nope").status_code == 400
+
+
+def test_concept_active_offer_is_accepted(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-10-31")
+    assert concept_post(offer_id="matcha_launch_voucher").status_code == 200
+
+
+def test_concept_empty_idea_is_422():
+    assert client.post("/api/concept-image", json={"post_idea": ""}).status_code == 422
+    assert client.post("/api/concept-image", json={"post_idea": "   "}).status_code == 422
+
+
+def test_concept_503_without_image_model(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_MOCK", "0")
+    monkeypatch.delenv("WUSHILAND_IMAGE_MODEL", raising=False)
+    r = concept_post()
+    assert r.status_code == 503
+    assert r.json() == {"error": "image_model_not_configured", "message": "Set WUSHILAND_IMAGE_MODEL"}
+
+
+def test_concept_dirty_prompt_twice_is_422_and_skips_image_api(monkeypatch):
+    import image_gen
+    import llm
+    monkeypatch.setenv("WUSHILAND_MOCK", "0")
+    monkeypatch.setenv("WUSHILAND_IMAGE_MODEL", "x")
+    dirty = '{"image_prompt": "A cup with a headline reading SALE, 50% off", "text_to_add_later": [], "hq_approval_items": []}'
+    calls = []
+    monkeypatch.setattr(llm, "complete", lambda system, user: calls.append(user) or dirty)
+    monkeypatch.setattr(image_gen, "generate", lambda *a, **k: pytest.fail("image API must not be called"))
+    r = concept_post()
+    assert r.status_code == 422 and r.json()["problems"] and len(calls) == 2
+
+
+def test_concept_text_comes_from_code_not_the_model(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-10-31")
+    body = concept_post(headline="The Matcha Series is back", offer_id="matcha_launch_voucher").json()
+    prompt = body["image_prompt"]
+    assert '"The Matcha Series is back"' in prompt
+    assert '"Buy any Matcha Series drink, get a voucher for a FREE one on your next visit"' in prompt
+    assert '"30 October 2026 - 01 November 2026"' in prompt
+    assert "Fine print" not in prompt  # the record has none: nothing invented
+    assert any("no fine print" in w for w in body["warnings"])
+    assert any(t["tool"] == "text_to_render" for t in body["trace"])
+
+
+def test_concept_without_text_keeps_the_no_text_constraint():
+    prompt = concept_post().json()["image_prompt"]
+    assert "no text, no letters, no numbers" in prompt and "Text to render" not in prompt
+
+
+def test_concept_headline_with_offer_language_is_400():
+    r = concept_post(headline="Buy one get one free today")
+    assert r.status_code == 400 and "Offer menu" in r.json()["detail"]
+
+
+def test_concept_typed_offer_spells_out_terms_and_dates(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
+    body = concept_post(offer_text="Buy one get one", offer_start="2026-11-03", offer_end="2026-11-03").json()
+    assert '"Buy one get one"' in body["image_prompt"] and '"03 November 2026"' in body["image_prompt"]
+    assert any("typed by you" in w for w in body["warnings"])
+
+
+def test_concept_typed_offer_validation(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
+    assert concept_post(offer_text="BOGO").status_code == 400  # no date
+    assert concept_post(offer_text="BOGO", offer_start="2026-11-01").status_code == 400  # past
+    assert concept_post(offer_text="BOGO", offer_start="2026-11-05", offer_end="2026-11-04").status_code == 400
+    assert concept_post(offer_text="BOGO", offer_start="2026-11-03", offer_id="nope").status_code == 400
+    assert concept_post(headline="BOGO", offer_text="BOGO", offer_start="2026-11-03").status_code == 200
