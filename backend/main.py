@@ -21,7 +21,7 @@ load_dotenv(Path(__file__).resolve().parent / ".env")  # real environment variab
 import agent  # noqa: E402
 import concept  # noqa: E402
 import llm  # noqa: E402
-from context import list_rules, placeholder_data_active  # noqa: E402
+from context import add_rule, list_rules, placeholder_data_active, remove_rule, update_rule  # noqa: E402
 
 if not agent.mock_mode() and not llm.model_name():
     raise RuntimeError(
@@ -33,7 +33,7 @@ app = FastAPI(title="Wushiland Static-Content Planner (POC)")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type"],
 )
 
@@ -92,6 +92,42 @@ def rules() -> dict:
     return list_rules()
 
 
+class RuleIn(BaseModel):
+    id: str = Field(pattern=r"^[a-z0-9_]{2,40}$")
+    description: str = Field(min_length=1, max_length=500)
+
+
+@app.post("/api/rules", status_code=201)
+def create_rule(rule: RuleIn) -> dict:
+    try:
+        return add_rule(rule.id, rule.description)
+    except ValueError as e:
+        raise HTTPException(status_code=409 if "already exists" in str(e) else 400, detail=str(e)) from None
+
+
+class RuleEdit(BaseModel):
+    description: str = Field(min_length=1, max_length=500)
+
+
+@app.put("/api/rules/{rule_id}")
+def edit_rule(rule_id: str, body: RuleEdit) -> dict:
+    try:
+        return update_rule(rule_id, body.description)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"No rule with id '{rule_id}'.") from None
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+
+@app.delete("/api/rules/{rule_id}")
+def delete_rule(rule_id: str) -> dict:
+    try:
+        remove_rule(rule_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"No rule with id '{rule_id}'.") from None
+    return {"removed": rule_id}
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {
@@ -101,12 +137,17 @@ def health() -> dict:
     }
 
 
+class TextBlock(BaseModel):
+    label: Literal["Headline", "Subheading", "Body", "Call to action"]
+    text: str = Field(max_length=120)
+
+
 class ConceptRequest(BaseModel):
     post_idea: str = Field(min_length=1, max_length=500)
     caption: str | None = Field(default=None, max_length=4000)
     style: Literal["hq_zen", "local_bold", "dark_premium"] = "hq_zen"
     format: Literal["portrait", "landscape", "square"] = "portrait"
-    headline: str | None = Field(default=None, max_length=80)
+    text_blocks: list[TextBlock] = Field(default_factory=list, max_length=5)
     offer_id: str | None = None
     offer_text: str | None = Field(default=None, max_length=200)
     offer_start: date | None = None
@@ -124,6 +165,23 @@ class ConceptRequest(BaseModel):
 def concept_image(req: ConceptRequest) -> JSONResponse:
     try:
         return JSONResponse(concept.make_concept(req.model_dump()))
+    except concept.ConceptError as e:
+        return JSONResponse(status_code=e.status, content=e.body)
+
+
+class SuggestRequest(BaseModel):
+    post_idea: str = Field(min_length=1, max_length=500)
+    caption: str | None = Field(default=None, max_length=4000)
+    offer_id: str | None = None
+    offer_text: str | None = Field(default=None, max_length=200)
+    offer_start: date | None = None
+    offer_end: date | None = None
+
+
+@app.post("/api/concept-text")
+def concept_text(req: SuggestRequest) -> JSONResponse:
+    try:
+        return JSONResponse(concept.suggest_text(req.model_dump(mode="json")))
     except concept.ConceptError as e:
         return JSONResponse(status_code=e.status, content=e.body)
 

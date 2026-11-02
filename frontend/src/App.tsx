@@ -37,14 +37,12 @@ export default function App() {
     }
   }
 
-  const latestAnswer = [...messages].reverse().find((m) => m.role === "assistant" && !m.error)?.content ?? null;
-
   return (
     <div className="flex h-screen flex-col">
       <header className="flex items-center justify-between border-b border-boba-200 bg-boba-700 px-6 py-3 text-white">
         <div>
           <h1 className="text-xl font-semibold">Wushiland Content Planner</h1>
-          <p className="text-sm text-boba-100">Static content drafts for Oakland · Local team drafts, HQ approves</p>
+          <p className="text-sm text-boba-100">Static content drafts for Oakland · Local team drafts</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
           {health?.mock_mode && <span className="rounded bg-amber-300 px-2 py-0.5 font-medium text-amber-950">Mock mode</span>}
@@ -54,7 +52,7 @@ export default function App() {
         <main className="flex min-w-0 flex-1 flex-col">
           <Chat messages={messages} loading={loading} onSend={send} />
         </main>
-        <Sidebar placeholderActive={placeholderActive} healthError={healthError} latestAnswer={latestAnswer} />
+        <Sidebar placeholderActive={placeholderActive} healthError={healthError} />
       </div>
     </div>
   );

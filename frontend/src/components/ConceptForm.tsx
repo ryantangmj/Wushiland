@@ -1,21 +1,47 @@
 import { useEffect, useRef, useState } from "react";
-import { getOffers, makeConcept, type ConceptFormat, type ConceptResponse, type ConceptStyle, type Offer } from "../api";
+import {
+  BLOCK_LABELS,
+  getOffers,
+  makeConcept,
+  suggestConceptText,
+  type ConceptFormat,
+  type ConceptResponse,
+  type ConceptStyle,
+  type TextBlock,
+} from "../api";
 import DecisionPanel from "./DecisionPanel";
 
 const STYLES: { id: ConceptStyle; label: string; hint: string }[] = [
-  { id: "hq_zen", label: "HQ zen minimal", hint: "Calm, off-white studio, stone and moss props (Matcha Series look)" },
-  { id: "local_bold", label: "Local bold yellow", hint: "Loud, friendly yellow promo with glossy cups" },
-  { id: "dark_premium", label: "Dark premium", hint: "Dark wood and slate, whisk and matcha powder, crafted feel" },
+  {
+    id: "hq_zen",
+    label: "HQ zen minimal",
+    hint: "Calm, off-white studio, stone and moss props (Matcha Series look)",
+  },
+  {
+    id: "local_bold",
+    label: "Local bold yellow",
+    hint: "Loud, friendly yellow promo with glossy cups",
+  },
+  {
+    id: "dark_premium",
+    label: "Dark premium",
+    hint: "Dark wood and slate, whisk and matcha powder, crafted feel",
+  },
 ];
 const FORMATS: { id: ConceptFormat; label: string }[] = [
   { id: "portrait", label: "Portrait 9:16" },
   { id: "landscape", label: "Landscape 16:9" },
   { id: "square", label: "Square" },
 ];
+const MAX_BLOCKS = 5;
 
 /** First non-empty draft line, as a starting point for the post idea. */
 function firstDraftLine(draft: string): string {
-  const line = draft.split("\n").map((l) => l.replace(/^\W*(\d+\.)?\s*/, "").trim()).find((l) => l.length > 0) ?? "";
+  const line =
+    draft
+      .split("\n")
+      .map((l) => l.replace(/^\W*(\d+\.)?\s*/, "").trim())
+      .find((l) => l.length > 0) ?? "";
   return line.replace(/^["“]|["”]$/g, "").slice(0, 500);
 }
 
@@ -25,52 +51,77 @@ function tomorrow(iso: string): string {
   return d.toLocaleDateString("en-CA");
 }
 
-/** Event name for the headline: the draft's opening phrase, up to the first sentence end or emoji.
- * Left empty if it is long or sounds like an offer (offer wording only ever comes from the offer record). */
-function suggestHeadline(draft: string): string {
-  const first = firstDraftLine(draft)
-    .replace(/^[^()\n]*\)\s*:?\s*/, "") // a stray ")" left over from a label such as "Draft copy (no offer):"
-    .replace(/[*_`#>]+/g, "") // markdown
-    .split(/[.!?]|\p{Extended_Pictographic}/u)[0]
-    .replace(/^[\s"'“”‘’:()-]+|[\s"'“”‘’:()-]+$/g, "");
-  return first.length > 80 || /\b(bogo|free|voucher|discount|coupon|deal|buy|get)\b|[%$]/i.test(first) ? "" : first;
-}
-
 interface Props {
-  answer: string;
   draft: string;
   busy: boolean;
   setBusy: (b: boolean) => void;
 }
 
-export default function ConceptForm({ answer, draft, busy, setBusy }: Props) {
+export default function ConceptForm({ draft, busy, setBusy }: Props) {
   const [open, setOpen] = useState(false);
-  const [idea, setIdea] = useState(() => firstDraftLine(draft));
+  // The picture description comes from the draft itself, so there is nothing for the user to type.
+  const idea =
+    firstDraftLine(draft) ||
+    draft.trim().slice(0, 200) ||
+    "Wushiland drink post";
   const [style, setStyle] = useState<ConceptStyle>("hq_zen");
   const [format, setFormat] = useState<ConceptFormat>("portrait");
-  const [headline, setHeadline] = useState(() => suggestHeadline(draft));
-  const [offerId, setOfferId] = useState("");
   const [offerText, setOfferText] = useState("");
   const [offerStart, setOfferStart] = useState("");
   const [offerEnd, setOfferEnd] = useState("");
   const [serverToday, setServerToday] = useState("");
-  const autoPicked = useRef(false);
-  const [offers, setOffers] = useState<Offer[]>([]);
-  const [mine, setMine] = useState(false); // this form is the one with a request pending
+  const [blocks, setBlocks] = useState<TextBlock[]>([]);
+  const [locked, setLocked] = useState<{ label: string; text: string }[]>([]);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [suggesting, setSuggesting] = useState(false);
+  const [mine, setMine] = useState(false); // this form is the one with an image request pending
   const [result, setResult] = useState<ConceptResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
 
+  const customOffer = offerText.trim() !== "";
+  const offerFields = {
+    offer_id: null, // offers are typed in: they are rarely planned far enough ahead to be on file
+    offer_text: customOffer ? offerText.trim() : null,
+    offer_start: customOffer ? offerStart || null : null,
+    offer_end: customOffer ? offerEnd || null : null,
+  };
+  const offerIncomplete = customOffer && !offerStart;
+
+  async function suggest() {
+    setSuggesting(true);
+    setError(null);
+    try {
+      const r = await suggestConceptText({
+        post_idea: idea.trim(),
+        caption: draft.trim().slice(0, 4000) || null,
+        ...offerFields,
+      });
+      setBlocks(r.blocks);
+      setLocked(r.locked);
+      setNotes(r.warnings);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  // On first open: learn the server's date (for "Tomorrow only"), then draft the text lines.
   useEffect(() => {
-    if (open) getOffers().then((r) => {
-        setOffers(r.offers);
-        setServerToday(r.today);
-        // The answer cites the offer it used as [offer: id]; preselect it once, if it is still active or upcoming.
-        const cited = [...answer.matchAll(/\[offer:\s*([a-z0-9_]+)\]/gi)].map((m) => m[1]);
-        const hit = r.offers.find((o) => cited.includes(o.id));
-        if (hit && !autoPicked.current) setOfferId(hit.id);
-        autoPicked.current = true;
-      }).catch(() => setOffers([]));
+    if (!open || started.current) return;
+    started.current = true;
+    getOffers()
+      .then((r) => setServerToday(r.today))
+      .catch(() => undefined);
+    suggest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  function changeOffer(next: () => void) {
+    next();
+    setLocked([]); // the offer lines shown below are stale until the text is suggested again
+  }
 
   async function generate() {
     setBusy(true);
@@ -81,13 +132,12 @@ export default function ConceptForm({ answer, draft, busy, setBusy }: Props) {
         await makeConcept({
           post_idea: idea.trim(),
           caption: draft.trim().slice(0, 4000) || null,
-          headline: headline.trim() || null,
+          text_blocks: blocks
+            .filter((b) => b.text.trim())
+            .map((b) => ({ label: b.label, text: b.text.trim() })),
           style,
           format,
-          offer_id: offerId || null,
-          offer_text: !offerId && offerText.trim() ? offerText.trim() : null,
-          offer_start: !offerId && offerText.trim() ? offerStart || null : null,
-          offer_end: !offerId && offerText.trim() ? offerEnd || null : null,
+          ...offerFields,
         }),
       );
     } catch (e) {
@@ -96,6 +146,10 @@ export default function ConceptForm({ answer, draft, busy, setBusy }: Props) {
       setBusy(false);
       setMine(false);
     }
+  }
+
+  function setBlock(i: number, patch: Partial<TextBlock>) {
+    setBlocks(blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)));
   }
 
   return (
@@ -108,95 +162,224 @@ export default function ConceptForm({ answer, draft, busy, setBusy }: Props) {
         Show a visual concept
       </button>
       {open && (
-        <div className="mt-2 space-y-3 rounded-lg border border-boba-200 bg-boba-50/50 p-3 text-sm">
-          <label className="block">
-            <span className="font-medium">Post idea (what the picture should be about)</span>
-            <textarea
-              value={idea}
-              onChange={(e) => setIdea(e.target.value.slice(0, 500))}
-              rows={2}
-              className="mt-1 w-full resize-none rounded border border-boba-200 bg-white px-2 py-1"
-            />
-          </label>
-          <label className="block">
-            <span className="font-medium">Headline on the image (optional)</span>
-            <input
-              value={headline}
-              onChange={(e) => setHeadline(e.target.value.slice(0, 80))}
-              placeholder="e.g. The Matcha Series is back"
-              className="mt-1 w-full rounded border border-boba-200 bg-white px-2 py-1"
-            />
-            <span className="block text-gray-600">
-              Prefilled from your draft; edit freely. Printed exactly as typed. Offer text, dates and fine print come only from the selected offer.
-            </span>
-          </label>
-          <fieldset>
-            <legend className="font-medium">Style</legend>
-            {STYLES.map((s) => (
-              <label key={s.id} className="flex items-start gap-2 py-0.5">
-                <input type="radio" name={`style-${draft.length}`} checked={style === s.id} onChange={() => setStyle(s.id)} className="mt-1" />
-                <span><strong>{s.label}</strong> <span className="text-gray-600">- {s.hint}</span></span>
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="flex flex-wrap gap-4">
-            <legend className="font-medium">Format</legend>
-            {FORMATS.map((f) => (
-              <label key={f.id} className="flex items-center gap-1">
-                <input type="radio" name={`format-${draft.length}`} checked={format === f.id} onChange={() => setFormat(f.id)} />
-                {f.label}
-              </label>
-            ))}
-          </fieldset>
-          <label className="block">
-            <span className="font-medium">Offer</span>
-            <select value={offerId} onChange={(e) => setOfferId(e.target.value)} className="ml-2 rounded border border-boba-200 bg-white px-2 py-1">
-              <option value="">No offer shown</option>
-              {offers.map((o) => (
-                <option key={o.id} value={o.id}>{o.name} ({o.start} to {o.end}{o.confirmed ? "" : ", unconfirmed"})</option>
-              ))}
-            </select>
-          </label>
-          {!offerId && (
+        <div className="mt-2 space-y-4 rounded-lg border border-boba-200 bg-boba-50/50 p-3 text-sm">
+          <section className="space-y-2">
+            <h3 className="font-semibold text-boba-900">
+              1. Offer (optional)
+            </h3>
             <div className="rounded border border-boba-200 bg-white p-2">
-              <p className="font-medium">Or type your own offer (not on file)</p>
               <input
                 value={offerText}
-                onChange={(e) => setOfferText(e.target.value.slice(0, 200))}
-                placeholder="e.g. Buy one get one"
-                className="mt-1 w-full rounded border border-boba-200 px-2 py-1"
+                onChange={(e) =>
+                  changeOffer(() => setOfferText(e.target.value.slice(0, 200)))
+                }
+                placeholder="Leave empty for no offer, or type one, e.g. Buy one get one"
+                className="w-full rounded border border-boba-200 px-2 py-1"
               />
               {offerText.trim() && (
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <label>From <input type="date" value={offerStart} onChange={(e) => setOfferStart(e.target.value)} className="rounded border border-boba-200 px-1" /></label>
-                  <label>to <input type="date" value={offerEnd} min={offerStart} onChange={(e) => setOfferEnd(e.target.value)} className="rounded border border-boba-200 px-1" /></label>
+                  <label>
+                    From{" "}
+                    <input
+                      type="date"
+                      value={offerStart}
+                      onChange={(e) =>
+                        changeOffer(() => setOfferStart(e.target.value))
+                      }
+                      className="rounded border border-boba-200 px-1"
+                    />
+                  </label>
+                  <label>
+                    to{" "}
+                    <input
+                      type="date"
+                      value={offerEnd}
+                      min={offerStart}
+                      onChange={(e) =>
+                        changeOffer(() => setOfferEnd(e.target.value))
+                      }
+                      className="rounded border border-boba-200 px-1"
+                    />
+                  </label>
                   {serverToday && (
-                    <button type="button" className="text-boba-700 underline" onClick={() => { const d = tomorrow(serverToday); setOfferStart(d); setOfferEnd(d); }}>
+                    <button
+                      type="button"
+                      className="text-boba-700 underline"
+                      onClick={() =>
+                        changeOffer(() => {
+                          const d = tomorrow(serverToday);
+                          setOfferStart(d);
+                          setOfferEnd(d);
+                        })
+                      }
+                    >
                       Tomorrow only
                     </button>
                   )}
                 </div>
               )}
-              <span className="block text-gray-600">Printed exactly as typed, with the dates spelled out by code. You supply the terms, so HQ must confirm them.</span>
+              <span className="mt-1 block text-gray-600">
+                Printed exactly as typed, with the dates spelled out by code.
+              </span>
             </div>
-          )}
+          </section>
+
+          <section className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-boba-900">
+                2. Words on the image
+              </h3>
+              <button
+                type="button"
+                onClick={() => suggest()}
+                disabled={suggesting || offerIncomplete}
+                className="rounded border border-boba-300 px-2 py-0.5 text-boba-700 hover:bg-boba-50 disabled:opacity-40"
+              >
+                {suggesting
+                  ? "Suggesting…"
+                  : blocks.length || locked.length
+                    ? "Suggest again"
+                    : "Suggest text"}
+              </button>
+            </div>
+            <p className="text-gray-600">
+              Suggested from your draft. Edit, reword, add or remove lines. The
+              picture gets exactly these words.
+            </p>
+            {blocks.map((b, i) => (
+              <div key={i} className="flex gap-2">
+                <select
+                  value={b.label}
+                  onChange={(e) =>
+                    setBlock(i, { label: e.target.value as TextBlock["label"] })
+                  }
+                  className="w-36 shrink-0 rounded border border-boba-200 bg-white px-1 py-1"
+                >
+                  {BLOCK_LABELS.map((l) => (
+                    <option key={l}>{l}</option>
+                  ))}
+                </select>
+                <input
+                  value={b.text}
+                  onChange={(e) =>
+                    setBlock(i, { text: e.target.value.slice(0, 120) })
+                  }
+                  className="min-w-0 flex-1 rounded border border-boba-200 bg-white px-2 py-1"
+                />
+                <button
+                  type="button"
+                  aria-label="Remove line"
+                  onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}
+                  className="px-1 text-red-700"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            {locked.map((l) => (
+              <div key={l.label} className="flex gap-2 text-gray-700">
+                <span className="w-36 shrink-0 rounded bg-gray-100 px-2 py-1">
+                  {l.label} 🔒
+                </span>
+                <span className="min-w-0 flex-1 rounded bg-gray-100 px-2 py-1">
+                  {l.text}
+                </span>
+              </div>
+            ))}
+            {blocks.length < MAX_BLOCKS && (
+              <button
+                type="button"
+                onClick={() =>
+                  setBlocks([
+                    ...blocks,
+                    { label: blocks.length ? "Body" : "Headline", text: "" },
+                  ])
+                }
+                className="text-boba-700 underline"
+              >
+                + Add a line
+              </button>
+            )}
+            {customOffer && (
+              <p className="text-xs text-gray-600">
+                🔒 Offer lines are added by code from the offer, so they can't
+                be reworded here. Offer wording, prices and dates can't go in
+                the other lines.
+              </p>
+            )}
+            {notes.map((n) => (
+              <p key={n} className="text-xs text-amber-800">
+                {n}
+              </p>
+            ))}
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="font-semibold text-boba-900">3. Look</h3>
+            <fieldset>
+              <legend className="sr-only">Style</legend>
+              {STYLES.map((s) => (
+                <label key={s.id} className="flex items-start gap-2 py-0.5">
+                  <input
+                    type="radio"
+                    name={`style-${draft.length}`}
+                    checked={style === s.id}
+                    onChange={() => setStyle(s.id)}
+                    className="mt-1"
+                  />
+                  <span>
+                    <strong>{s.label}</strong>{" "}
+                    <span className="text-gray-600">- {s.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <fieldset className="flex flex-wrap gap-4">
+              <legend className="sr-only">Format</legend>
+              {FORMATS.map((f) => (
+                <label key={f.id} className="flex items-center gap-1">
+                  <input
+                    type="radio"
+                    name={`format-${draft.length}`}
+                    checked={format === f.id}
+                    onChange={() => setFormat(f.id)}
+                  />
+                  {f.label}
+                </label>
+              ))}
+            </fieldset>
+          </section>
+
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={generate}
-              disabled={busy || !idea.trim() || (!offerId && !!offerText.trim() && !offerStart)}
+              disabled={busy || suggesting || offerIncomplete}
               className="rounded-lg bg-boba-600 px-4 py-1.5 font-medium text-white hover:bg-boba-700 disabled:opacity-40"
             >
               {mine ? "Generating…" : "Generate concept"}
             </button>
-            {mine && <span className="text-gray-600">Can take up to 2 minutes</span>}
-            {busy && !mine && <span className="text-gray-600">Another concept is generating</span>}
+            {mine && (
+              <span className="text-gray-600">Can take up to 2 minutes</span>
+            )}
+            {busy && !mine && (
+              <span className="text-gray-600">
+                Another concept is generating
+              </span>
+            )}
           </div>
-          {error && <p className="rounded border border-red-300 bg-red-50 px-2 py-1 text-red-800"><strong>Error:</strong> {error}</p>}
+          {error && (
+            <p className="rounded border border-red-300 bg-red-50 px-2 py-1 text-red-800">
+              <strong>Error:</strong> {error}
+            </p>
+          )}
           {result && (
             <div>
-              <img src={result.image} alt="Concept image for inspiration" className="max-h-[32rem] rounded border border-boba-200" />
-              <p className="mt-1 text-gray-700">Concept for inspiration only. Any text on it is drawn by the AI and can be misspelled: check every letter, number and date. Add the real logo in Canva or with HQ.</p>
+              <img
+                src={result.image}
+                alt="Concept image for inspiration"
+                className="max-h-[32rem] rounded border border-boba-200"
+              />
               <a
                 href={result.image}
                 download={`wushiland-concept-${result.style}-${result.format}.png`}
@@ -207,10 +390,14 @@ export default function ConceptForm({ answer, draft, busy, setBusy }: Props) {
               <DecisionPanel trace={result.trace}>
                 <div className="text-sm">
                   <p className="font-medium">Image prompt</p>
-                  <pre className="whitespace-pre-wrap rounded bg-white p-2 text-xs">{result.image_prompt}</pre>
+                  <pre className="whitespace-pre-wrap rounded bg-white p-2 text-xs">
+                    {result.image_prompt}
+                  </pre>
                   {result.warnings.length > 0 && (
                     <ul className="mt-1 list-disc pl-5 text-amber-800">
-                      {result.warnings.map((w) => <li key={w}>{w}</li>)}
+                      {result.warnings.map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
                     </ul>
                   )}
                 </div>

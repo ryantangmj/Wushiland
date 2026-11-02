@@ -40,7 +40,7 @@ export default function MessageBubble({ message, conceptBusy, setConceptBusy }: 
       <div className="answer">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
       </div>
-      {draft && <ConceptForm answer={message.content} draft={draft} busy={conceptBusy} setBusy={setConceptBusy} />}
+      {draft && <ConceptForm draft={draft} busy={conceptBusy} setBusy={setConceptBusy} />}
       <DecisionPanel trace={message.trace ?? []} />
     </div>
   );

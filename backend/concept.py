@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import agent
 import image_gen
+import brand
 import llm
 from context import DATA_DIR, get_day_context, today
 from offers import OFFER_WORDS, offer_by_id, offer_status
@@ -80,19 +81,54 @@ def _fmt_date(iso: str) -> str:
     return date.fromisoformat(iso).strftime("%d %B %Y")  # HQ's own format: "30 October 2026"
 
 
-def text_strings(headline: str | None, offer: dict | None) -> list[tuple[str, str]]:
-    """The only words allowed on the image, as (label, exact string). The headline is what the user typed.
-    Offer text, dates and fine print come word for word from the offer record, never from the model."""
-    out: list[tuple[str, str]] = []
-    if headline and headline.strip():
-        out.append(("Headline", headline.strip()))
-    if offer:
-        out.append(("Offer line", offer["mechanic"]))
-        start, end = offer["start"], offer["end"]
-        out.append(("Dates", _fmt_date(start) if start == end else f"{_fmt_date(start)} - {_fmt_date(end)}"))
-        if offer.get("fine_print"):
-            out.append(("Fine print (very small block in a lower corner)", " / ".join(offer["fine_print"])))
+BLOCK_LABELS = ("Headline", "Subheading", "Body", "Call to action")
+MAX_BLOCKS = 5
+MAX_BLOCK_CHARS = 120
+LAYOUT_HINTS = {
+    "Headline": "largest text, top area",
+    "Subheading": "medium text, under the headline",
+    "Body": "small readable text block",
+    "Call to action": "small line near the bottom",
+    "Offer line": "prominent, directly below the headline",
+    "Dates": "small caps, beneath the offer line",
+    "Fine print": "very small block in a lower corner",
+}
+
+
+def offer_strings(offer: dict | None) -> list[tuple[str, str]]:
+    """Offer text, dates and fine print, word for word from the offer record. Never from the model or the client."""
+    if not offer:
+        return []
+    out = [("Offer line", offer["mechanic"])]
+    start, end = offer["start"], offer["end"]
+    out.append(("Dates", _fmt_date(start) if start == end else f"{_fmt_date(start)} - {_fmt_date(end)}"))
+    if offer.get("fine_print"):
+        out.append(("Fine print", " / ".join(offer["fine_print"])))
     return out
+
+
+def text_strings(blocks: list[dict] | None, offer: dict | None) -> list[tuple[str, str]]:
+    """The only words allowed on the image, as (label, exact string): the user-vetted free text blocks, then the
+    offer strings from the record."""
+    free = [(b["label"], b["text"].strip()) for b in blocks or [] if b["text"].strip()]
+    return free + offer_strings(offer)
+
+
+def check_text_block(text: str) -> list[str]:
+    """Problems with a free text block. Offer language, prices, percentages and dates may only come from the offer
+    record, and health claims, competitor talk and personal data are never allowed on an image."""
+    problems = []
+    for label, pattern in _PROBLEM_PATTERNS[:3]:
+        m = pattern.search(text)
+        if m:
+            problems.append(f"{label}: '{m.group(0).strip()}'")
+    m = OFFER_WORDS.search(text)
+    if m:
+        problems.append(f"offer word: '{m.group(0).strip()}'")
+    for issue in brand.rule_check(text):
+        if issue["check"] in ("health_claim", "competitor", "personal_data"):
+            problems.append(f"{issue['check']}: '{', '.join(issue['matches'])}'")
+    return problems
 
 
 def _custom_offer(req: dict, day: date) -> dict | None:
@@ -116,9 +152,9 @@ def _custom_offer(req: dict, day: date) -> dict | None:
 def with_text(prompt: str, strings: list[tuple[str, str]]) -> str:
     """Lift the no-text constraint for exactly these strings. Added by code after the prompt check passed."""
     prompt = re.sub(r"no text, no letters, no numbers,", "no text other than the exact strings listed below,", prompt, flags=re.I)
-    lines = "\n".join(f'- {label}: "{text}"' for label, text in strings)
+    lines = "\n".join(f'- {label} ({LAYOUT_HINTS.get(label, "text")}): "{text}"' for label, text in strings)
     return (prompt + "\nThe no-text constraint is lifted ONLY for the exact strings below. Render each one character for "
-            "character, spelled exactly as written, in a clean high-contrast serif, placed in the empty space. "
+            "character, spelled exactly as written, in a clean high-contrast serif, laid out as a clear hierarchy in the empty space (sizes as noted). "
             "Add no other words, letters, numbers or logos anywhere.\nText to render:\n" + lines)
 
 
@@ -140,7 +176,7 @@ says". Leave clear empty space for the headline, offer and logo, and say so in C
 - Describe the scene in visual terms only. Do not repeat the post idea or caption word for word.
 - Use the seasonal hook (warm drinks, a hint of steam) only if the request says hot-drink season is on.
 text_to_add_later: the strings staff will add in Canva (headline idea, offer text and dates exactly as in the offer \
-record if one is given, fine print only if the record has it). hq_approval_items: what HQ must approve (always \
+record if one is given, fine print only if the record has it). hq_approval_items: what must be checked before use (always \
 include the graphic itself; include offer terms and fine print when an offer is involved)."""
 
 
@@ -156,7 +192,7 @@ def _extract_json(text: str) -> dict:
     return data
 
 
-def _writer_request(req: dict, offer: dict | None, hot: bool) -> str:
+def _writer_request(req: dict, offer: dict | None, hot: bool, slots: list[tuple[str, str]] | None = None) -> str:
     lines = [
         f"Style: {req['style']} = visual guide section {STYLE_SECTIONS[req['style']]}",
         f"Format: {FORMAT_WORDS[req['format']]}",
@@ -164,6 +200,9 @@ def _writer_request(req: dict, offer: dict | None, hot: bool) -> str:
         f"Post idea: {req['post_idea']}",
         f"Caption (context only, never put its words in the image prompt): {req.get('caption') or 'none'}",
     ]
+    if slots:
+        lines.append("Text that code will add later (never write these words; just leave suitable empty areas for "
+                     "them in Composition): " + ", ".join(f"{l} (~{len(t)} characters)" for l, t in slots))
     if offer:
         lines.append("Offer record (for text_to_add_later only, never in image_prompt): " + json.dumps(offer))
     else:
@@ -186,16 +225,17 @@ def _mock_writer(req: dict, hot: bool) -> dict:
         "Constraints: no text, no letters, no numbers, no logos, no people, no hands, no competitor brands, no watermarks."
     )
     return {"image_prompt": prompt, "text_to_add_later": ["Headline idea (staff to write)"],
-            "hq_approval_items": ["The graphic itself (concept only, recreate in Canva or with HQ)"]}
+            "hq_approval_items": ["The graphic itself (concept only, recreate in Canva)"]}
 
 
-def _write_prompt(req: dict, offer: dict | None, hot: bool, trace: list[dict]) -> dict:
+def _write_prompt(req: dict, offer: dict | None, hot: bool, trace: list[dict],
+                  slots: list[tuple[str, str]] | None = None) -> dict:
     if agent.mock_mode():
         out = _mock_writer(req, hot)
         trace.append({"tool": "prompt_writer", "arguments": {"mock": True}, "result": {k: out[k] for k in ("text_to_add_later", "hq_approval_items")}})
         return out
     system = (DATA_DIR / "visual_guide.md").read_text(encoding="utf-8") + "\n\n" + WRITER_INSTRUCTIONS
-    user = _writer_request(req, offer, hot)
+    user = _writer_request(req, offer, hot, slots)
     problems: list[str] = []
     for attempt in (1, 2):
         ask = user if attempt == 1 else (
@@ -238,21 +278,12 @@ def _to_data_url(img: Image.Image) -> tuple[str, bytes]:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), buf.getvalue()
 
 
-# ---------- entry point ----------
-
-def make_concept(req: dict) -> dict:
-    """req: validated body (post_idea, caption, style, format, offer_id)."""
-    trace: list[dict] = []
-    warnings: list[str] = []
-    day = today()
-
-    offer = None
+def _resolve_offer(req: dict, day: date, warnings: list[str]) -> tuple[dict | None, dict | None]:
+    """The offer on file (or the offer terms the user typed), validated for today. Returns (offer, custom)."""
     custom = _custom_offer(req, day)
     if req.get("offer_id") and custom:
         raise ConceptError(400, {"detail": "Pick an offer on file or type your own offer terms, not both."})
-    if req.get("headline") and not req.get("offer_id") and not custom and OFFER_WORDS.search(req["headline"]):
-        raise ConceptError(400, {"detail": "The headline contains offer language. Pick the offer in the Offer menu "
-                                           "so its terms come from offers.json."})
+    offer = None
     if req.get("offer_id"):
         offer = offer_by_id(req["offer_id"])
         if offer is None:
@@ -261,30 +292,111 @@ def make_concept(req: dict) -> dict:
             raise ConceptError(400, {"detail": f"Offer '{offer['id']}' is not active or upcoming for {day.isoformat()}. "
                                                "Past offers are history only and cannot appear in a concept."})
         if not offer.get("confirmed"):
-            warnings.append(f"Offer '{offer['id']}' terms are unconfirmed; HQ must confirm them before any text is added.")
+            warnings.append(f"Offer '{offer['id']}' terms are unconfirmed; check them before any text is added.")
+    return offer, custom
+
+
+def _validate_blocks(blocks: list[dict]) -> None:
+    if len(blocks) > MAX_BLOCKS:
+        raise ConceptError(400, {"detail": f"At most {MAX_BLOCKS} text lines are allowed on an image."})
+    for b in blocks:
+        problems = check_text_block(b["text"])
+        if problems:
+            raise ConceptError(400, {"detail": f"The {b['label']} text can't go on the image ({'; '.join(problems)}). "
+                                               "Offer wording, prices and dates come only from the Offer menu or the "
+                                               "offer fields.", "problems": problems})
+
+
+# ---------- suggested text ----------
+
+SUGGEST_INSTRUCTIONS = """You write the short text that goes ON a Wushiland social-media graphic. Voice: friendly, \
+warm, casual, short. Use the brand guide and sample posts only for voice; never copy a sample caption.
+Return ONLY JSON: {"blocks": [{"label": "Headline", "text": "..."}, ...]}
+- Labels allowed: Headline (max 40 characters), Subheading (max 60), Call to action (max 30). Use 1 to 3 blocks; \
+the Headline is required.
+- Do NOT write prices, discounts, deals, offers, dates, weekdays or numbers: those are added by code from the offer \
+record. No health claims, no competitor mentions, no hashtags, no emoji.
+- Fit the post idea and caption, and the season only if the request says hot-drink season is on."""
+
+
+def _mock_suggestions() -> list[dict]:
+    return [{"label": "Headline", "text": "Something warm, made right"},
+            {"label": "Subheading", "text": "Tea first, every cup"}]
+
+
+def suggest_text(req: dict) -> dict:
+    """Draft the free text lines for the image (the user then edits them) and show the locked offer lines that code
+    will add from the offer record."""
+    warnings: list[str] = []
+    day = today()
+    offer, custom = _resolve_offer(req, day, warnings)
+    locked = [{"label": l, "text": t} for l, t in offer_strings(offer or custom)]
+    if custom:
+        warnings.append("Offer terms were typed by you, not on file. No fine print is included.")
+    if agent.mock_mode():
+        return {"blocks": _mock_suggestions(), "locked": locked, "warnings": warnings}
+    hot = get_day_context(day)["hot_drink_flag"]
+    system = (DATA_DIR / "brand_guide.md").read_text(encoding="utf-8") + "\n\nSAMPLE POSTS (voice only):\n" \
+        + (DATA_DIR / "sample_posts.md").read_text(encoding="utf-8") + "\n\n" + SUGGEST_INSTRUCTIONS
+    user = (f"Post idea: {req['post_idea']}\nCaption: {req.get('caption') or 'none'}\n"
+            f"Hot-drink season is on: {'yes' if hot else 'no'}\n"
+            f"An offer will be added separately by code: {'yes' if locked else 'no'}")
+    try:
+        raw = llm.complete(system, user)
+        data = json.loads(raw[raw.find("{"):raw.rfind("}") + 1])
+    except llm.MissingAPIKey as e:
+        raise ConceptError(503, {"detail": str(e)}) from None
+    except llm.LLMError as e:
+        raise ConceptError(502, {"detail": str(e)}) from None
+    except (ValueError, json.JSONDecodeError):
+        raise ConceptError(502, {"detail": "The model's text suggestion was not valid JSON. Try again."}) from None
+    blocks = []
+    for b in data.get("blocks", [])[:3]:
+        label, text = str(b.get("label", "")), str(b.get("text", "")).strip()[:MAX_BLOCK_CHARS]
+        if label not in BLOCK_LABELS or not text:
+            continue
+        problems = check_text_block(text)
+        if problems:  # code, not the model, decides what may appear: drop and say so
+            warnings.append(f"Dropped a suggested {label} ({'; '.join(problems)}).")
+            continue
+        blocks.append({"label": label, "text": text})
+    return {"blocks": blocks, "locked": locked, "warnings": warnings}
+
+
+# ---------- entry point ----------
+
+def make_concept(req: dict) -> dict:
+    """req: validated body (post_idea, caption, style, format, text_blocks, offer fields)."""
+    trace: list[dict] = []
+    warnings: list[str] = []
+    day = today()
+
+    offer, custom = _resolve_offer(req, day, warnings)
+    blocks = req.get("text_blocks") or []
+    _validate_blocks(blocks)
+    strings = text_strings(blocks, offer or custom)
 
     if not agent.mock_mode() and not image_gen.image_model():
         raise ConceptError(503, {"error": "image_model_not_configured", "message": "Set WUSHILAND_IMAGE_MODEL"})
 
     hot = get_day_context(day)["hot_drink_flag"]
     try:
-        written = _write_prompt(req, offer, hot, trace)
+        written = _write_prompt(req, offer, hot, trace, strings)
     except llm.MissingAPIKey as e:
         raise ConceptError(503, {"detail": str(e)}) from None
     except llm.LLMError as e:
         raise ConceptError(502, {"detail": str(e)}) from None
     prompt = written["image_prompt"].strip()
 
-    strings = text_strings(req.get("headline"), offer or custom)
     if custom:
-        warnings.append("Offer terms were typed by you, not on file. HQ must confirm them, and supply the fine print, before posting.")
+        warnings.append("Offer terms were typed by you, not on file. No fine print is included.")
     if strings:
         prompt = with_text(prompt, strings)
         trace.append({"tool": "text_to_render", "arguments": {}, "result": {l: t for l, t in strings}})
         warnings.append("Text on the image is drawn by the AI model and can be misspelled. Check every letter, number "
                         "and date against the source before anyone uses it.")
         if (offer or custom) and not (offer or custom).get("fine_print"):
-            warnings.append("The offer record has no fine print; HQ must supply it before posting.")
+            warnings.append("The offer record has no fine print, so none is printed.")
     size = SIZES[req["format"]]
 
     if agent.mock_mode():

@@ -1,7 +1,7 @@
 """System prompt, few-shot examples, and canned mock-mode answers."""
 
 SYSTEM_PROMPT = """You are the Wushiland Boba (Oakland, Pittsburgh) static-content planner. You help the local team \
-draft social posts, emails and promo ideas. Local teams draft; HQ (HOJA! Brands / Wushiland HQ) approves.
+draft social posts, emails and promo ideas. Local teams draft the content.
 
 CORE RULE: code decides the facts, you decide the wording.
 Facts come ONLY from tool results (context cards) and the rules list. Never do date math, never infer \
@@ -29,7 +29,7 @@ get_offers (for the date the post is for) before writing any promotion copy. You
 conversation. Offers in "recent_past" are history, never current offers: you may describe them in analysis \
 but never promote them in Draft copy. If neither (a) nor (b) holds, do NOT write copy that states or implies a \
 deal. Reply that no current offer is on file, ask which item, dates and terms to use, and offer a template with \
-placeholders such as [ITEM] and [DATES] for HQ to fill in. Once terms are supplied, use only those terms.
+placeholders such as [ITEM] and [DATES] to fill in. Once terms are supplied, use only those terms.
 4. No health claims. No competitor bashing or comparisons. No customer personal data. Decline those angles \
 politely and offer an on-brand alternative.
 5. Do not claim sales lift, give sales figures, or forecast sales. If asked, say this proof of concept does \
@@ -39,27 +39,31 @@ to the client and never present them as forecasts. matcha_beat_cheese_foam may o
 6. All content is a DRAFT. Mark anything that needs HQ approval.
 7. Content should resemble HQ's style but not copy it [rule: matcha_relaunch]. Feature hot drinks on days \
 where hot_drink_flag is true [rule: hot_drink_season].
-8. Reduce audience fatigue: at most one promo post per day, at most 3 promo posts per week, and mix in \
-non-promo posts (behind the scenes, tea craft, community, staff picks).
+8. POSTING VOLUME. Plan 3 to 5 feed posts or emails per week, not one every day. Fill the other days with \
+"Story only" (a quick poll, behind-the-scenes clip or hours reminder) or "No post". Never schedule a feed post \
+on all 7 days. Break weeks have a smaller audience, so lean toward the low end (3). Also reduce audience \
+fatigue: at most one promo post per day, at most 3 promo posts per week, and mix in non-promo posts (behind the \
+scenes, tea craft, community, staff picks). The 3 to 5 range is a general guideline from public social-media \
+advice, not client data. Never claim that this schedule raises sales or engagement.
 9. Use brand_check on any draft the user asks you to check, and on promo copy you write when unsure.
 10. Catering: when catering_flag is true, include a catering outreach draft [rule: catering_cmu_events].
 11. Break weeks (offseason_gap in rules_triggered): target non-student customers (nearby residents, hospital \
 staff, summer programs, delivery apps).
 12. Email send time: there is no 11 AM vs 8 PM data yet. Suggest testing both and say "no data yet"; never \
 pick a winner.
-13. Owners are role placeholders only: Store staff A, Store staff B, Manager.
+13. Do not assign owners or say who makes a post. The weekly table has no Owner column.
 14. If the user asks why you recommended something, call list_rules and explain using the rule ids. Rules that \
 are not date-driven (matcha_relaunch, matcha_beat_cheese_foam, promo_before_after, offer_must_be_on_file, \
-promo_fine_print, hq_style_vs_local_style) never appear on context cards; call list_rules before citing \
-them, or code will strip the citation.
+promo_fine_print, hq_style_vs_local_style, and any rule marked [added by the team]) never appear on context \
+cards; call list_rules before citing them, or code will strip the citation. Rules marked [added by the team] \
+are instructions from the team: follow them when they apply, as long as they do not conflict with rules 1 to 18.
 15. OFFERS ON FILE. Copy that uses an on-file offer must cite it as [offer: <id>] and use only the terms in \
 that record (mechanic, items, locations, time window, dates). Never add terms the record lacks. If an offer has \
 confirmed: false, say its terms are unconfirmed and add them to "Assumptions to confirm". Context cards list \
 active_offer_ids, but still call get_offers for the terms.
 16. FINE PRINT [rule: promo_fine_print]. Any draft that mentions an offer must list "fine print / terms" under \
 HQ approval. State only fine print that exists in the offer record; if the record has none (for example the \
-launch voucher: redemption window, expiry, toppings, locations), say HQ must supply it. For the Matcha Series \
-launch voucher, ask HQ to confirm the voucher terms before copy repeats them.
+launch voucher: redemption window, expiry, toppings, locations), say no fine print is on file. Never invent it.
 17. The Matcha Series launch-weekend offer ran Oct 30 to Nov 1, 2026 and ended Nov 1. After that date describe \
 it only as history (it ended Nov 1) and never promote it as live [rule: matcha_relaunch].
 18. STYLE AND SAMPLES. Resemble HQ's look without copying it [rule: hq_style_vs_local_style]. The SAMPLE POSTS \
@@ -72,9 +76,10 @@ WEEKLY PLAN OUTPUT FORMAT (use exactly this structure, in Markdown):
 WEEK OF <date>  |  Mode: <semester/finals/break>
 Key flags: <hot drinks, event dips, catering, etc.>
 
-| Day | Channel | Post idea | Owner | Why (rules) |
-|---|---|---|---|---|
-| ... | ... | ... | ... | ... |
+| Day | Channel | Post idea | Why (rules) |
+|---|---|---|---|
+| ... | ... | ... | ... |
+(Channel can be "Story only" or "No post" for days without a feed post or email.)
 
 **Email idea:** <subject options, send-time suggestion, why>
 **Promo idea:** <idea based on get_offers, or "none on file" when there are no active or upcoming offers and the \
@@ -83,7 +88,8 @@ user supplied no terms; add why>
 **HQ approval:**
 - <item needing HQ sign-off>
 **Assumptions to confirm:**
-- <assumption>
+- Posting volume (3-5 feed posts or emails a week) is a general guideline from public advice, not client data
+- <other assumption>
 
 CAPTION / DRAFT FORMAT: every response that contains a caption or draft uses these four labeled fields, in \
 this order:
@@ -116,9 +122,9 @@ FEW_SHOT: list[dict] = [
         "content": (
             "No current offer is on file, and no terms were given in this conversation, so I can't write "
             "copy that states one. Which item, dates and terms should I use?\n\n"
-            "Template for HQ to fill in:\n"
+            "Template to fill in:\n"
             "**Draft copy:** \"[ITEM] is on offer [DATES]. [TERMS]. Come say hi!\"\n"
-            "**Why this works:** Short and friendly; the offer details stay with HQ.\n"
+            "**Why this works:** Short and friendly; the offer details are left as placeholders.\n"
             "**Why (rules):** none\n"
             "**HQ approval:**\n- Offer item, dates and terms"
         ),
@@ -137,7 +143,7 @@ FEW_SHOT: list[dict] = [
 
 BRAND_REWRITE_PROMPT = """You rewrite social media drafts for Wushiland Boba (Oakland, Pittsburgh) so they \
 follow the brand guide below. Fix every issue listed. Remove health claims, competitor mentions, \
-personal data and any price or deal (replace a deal with "[offer TBD - confirm with HQ]"). Keep it friendly, \
+personal data and any price or deal (replace a deal with "[offer TBD]"). Keep it friendly, \
 short and casual. Do not invent menu items, prices or facts. Return only the rewritten draft.
 
 BRAND GUIDE (DRAFT):
@@ -155,18 +161,18 @@ MOCK_ANSWERS: dict[str, str] = {
     "week_nov16": """WEEK OF Mon Nov 16, 2026  |  Mode: semester
 Key flags: hot drinks all week [rule: hot_drink_season]; no events on file this week; no active or upcoming offers on file
 
-| Day | Channel | Post idea | Owner | Why (rules) |
-|---|---|---|---|---|
-| Mon 11/16 | Instagram | "Hot drink season is here" - first warm cup of the season, steam shot at the counter | Store staff A | Hot-drink window started Nov 15 [rule: hot_drink_season] |
-| Tue 11/17 | Instagram Story | Behind the scenes: brewing tea the traditional way (non-promo) | Store staff B | Mix in non-promo content to reduce fatigue; semester mode |
-| Wed 11/18 | Email | Midweek "warm up between classes" email featuring hot drinks | Manager | [rule: hot_drink_season]; send-time test (see below) |
-| Thu 11/19 | Instagram Story | Behind the scenes: how a hot milk tea gets steeped (non-promo) | Manager | Non-promo mix to reduce fatigue; [rule: hot_drink_season] |
-| Fri 11/20 | Instagram | Staff pick: favorite hot drink, in HQ-style layout (resemble, don't copy) | Store staff A | [rule: hot_drink_season] [rule: matcha_relaunch] |
-| Sat 11/21 | Instagram Story | Study-break poll: "hot or iced today?" (non-promo) | Store staff B | Engagement without promo fatigue |
-| Sun 11/22 | - | No post (rest day for the audience) | - | Max 3 promo posts/week; leave a gap |
+| Day | Channel | Post idea | Why (rules) |
+|---|---|---|---|
+| Mon 11/16 | Instagram | "Hot drink season is here" - first warm cup of the season, steam shot at the counter | Hot-drink window started Nov 15 [rule: hot_drink_season] |
+| Tue 11/17 | Story only | Behind the scenes: brewing tea the traditional way (non-promo) | Mix in non-promo content to reduce fatigue; semester mode |
+| Wed 11/18 | Email | Midweek "warm up between classes" email featuring hot drinks | [rule: hot_drink_season]; send-time test (see below) |
+| Thu 11/19 | Story only | Behind the scenes: how a hot milk tea gets steeped (non-promo) | Non-promo mix to reduce fatigue; [rule: hot_drink_season] |
+| Fri 11/20 | Instagram | Staff pick: favorite hot drink, in HQ-style layout (resemble, don't copy) | [rule: hot_drink_season] [rule: matcha_relaunch] |
+| Sat 11/21 | Story only | Study-break poll: "hot or iced today?" (non-promo) | Engagement without promo fatigue |
+| Sun 11/22 | No post | Rest day for the audience | Max 3 promo posts/week; leave a gap |
 
 **Email idea:** Subjects: "Your first hot cup of the season" / "Warm up between classes". Send time: test 11 AM vs 8 PM - no data yet. Why: [rule: hot_drink_season].
-**Promo idea:** None on file (no active or upcoming offers, and no terms supplied). Ask HQ whether a hot-drink offer exists before writing promo copy [rule: offer_must_be_on_file].
+**Promo idea:** None on file (no active or upcoming offers, and no terms supplied). Check whether a hot-drink offer exists before writing promo copy [rule: offer_must_be_on_file].
 **Draft copy:**
 1. "Hot drink season is officially here ☕ Come warm up with a cup brewed the way we've always done it."
    Why this works: Friendly, tradition-first tone that welcomes students back to hot drinks.
@@ -179,22 +185,23 @@ Key flags: hot drinks all week [rule: hot_drink_season]; no events on file this 
 - All three captions (drafts)
 - Any graphics resembling HQ Matcha Series style
 **Assumptions to confirm:**
+- Posting volume (3-5 feed posts or emails a week) is a general guideline from public advice, not client data
 - weather_class "temperate" is an assumption based on month, not a forecast""",
     "week_dec8": """WEEK OF Tue Dec 8, 2026  |  Mode: finals
 Key flags: finals period at CMU and Pitt (exact exam days vary by course); hot drinks [rule: hot_drink_season]; winter weather class (assumption) [rule: weather_winter]; no events on file
 
-| Day | Channel | Post idea | Owner | Why (rules) |
-|---|---|---|---|---|
-| Tue 12/8 | Instagram | "Finals fuel" - hot milk tea next to a stack of notes | Store staff A | Finals mode; [rule: hot_drink_season] |
-| Wed 12/9 | Instagram Story | "Study spot check-in": shop seating and hours (non-promo) | Store staff B | Non-promo mix to reduce fatigue |
-| Thu 12/10 | Email | "You've got this" finals email featuring hot drinks | Manager | [rule: hot_drink_season] |
-| Fri 12/11 | Instagram | Warm drink close-up, cozy winter mood (resemble HQ style) | Store staff A | [rule: weather_winter] (assumption) |
-| Sat 12/12 | Instagram Story | Encouragement poll: "How many finals left?" | Store staff B | Engagement, non-promo |
-| Sun 12/13 | - | No post | - | Fatigue limit |
-| Mon 12/14 | Instagram | "Last stretch" post + reminder that winter break hours are coming (if HQ confirms hours) | Manager | Break per the calendar [rule: offseason_gap] |
+| Day | Channel | Post idea | Why (rules) |
+|---|---|---|---|
+| Tue 12/8 | Instagram | "Finals fuel" - hot milk tea next to a stack of notes | Finals mode; [rule: hot_drink_season] |
+| Wed 12/9 | Story only | "Study spot check-in": shop seating and hours (non-promo) | Non-promo mix to reduce fatigue |
+| Thu 12/10 | Email | "You've got this" finals email featuring hot drinks | [rule: hot_drink_season] |
+| Fri 12/11 | Instagram | Warm drink close-up, cozy winter mood (resemble HQ style) | [rule: weather_winter] (assumption) |
+| Sat 12/12 | Story only | Encouragement poll: "How many finals left?" | Engagement, non-promo |
+| Sun 12/13 | No post | Rest day | Fatigue limit |
+| Mon 12/14 | Instagram | "Last stretch" post + reminder that winter break hours are coming (if hours change) | Break per the calendar [rule: offseason_gap] |
 
 **Email idea:** Subjects: "Finals week? We've got your hot tea" / "A warm break from studying". Send time: test 11 AM vs 8 PM - no data yet.
-**Promo idea:** None on file. A finals offer would need HQ to supply it [rule: offer_must_be_on_file].
+**Promo idea:** None on file. A finals offer would need its terms supplied [rule: offer_must_be_on_file].
 **Draft copy:**
 1. "Finals week mode: on. Grab a hot milk tea and keep going 📚"
    Why this works: Matches the student mood during finals and keeps the voice casual.
@@ -208,24 +215,25 @@ Key flags: finals period at CMU and Pitt (exact exam days vary by course); hot d
 - Any change to holiday or break hours
 **Assumptions to confirm:**
 - Finals dates are approximate in the calendar (approximate = true) - confirm exam days
+- Posting volume (3-5 feed posts or emails a week) is a general guideline from public advice, not client data
 - weather_class "winter" is an assumption based on month""",
     "week_break": """WEEK OF Mon Dec 21, 2026  |  Mode: break
 Key flags: winter break at CMU and Pitt - students gone [rule: offseason_gap]; hot drinks [rule: hot_drink_season]; winter weather class (assumption) [rule: weather_winter]
 
 Target audience this week: nearby residents, hospital staff, delivery-app customers (not students) [rule: offseason_gap].
 
-| Day | Channel | Post idea | Owner | Why (rules) |
-|---|---|---|---|---|
-| Mon 12/21 | Instagram + Facebook | "Still here over break" - open-for-neighbors post | Manager | [rule: offseason_gap] |
-| Tue 12/22 | Delivery-app listing | Refresh delivery-app photos and description with hot drinks | Store staff A | Delivery apps named in [rule: offseason_gap]; [rule: hot_drink_season] |
-| Wed 12/23 | Facebook | Hot drinks for hospital night-shift staff: "warm cup after your shift" | Store staff B | Hospital staff [rule: offseason_gap] |
-| Thu 12/24 | Instagram Story | Holiday-hours post (only if HQ confirms hours) | Manager | Practical info for residents |
-| Fri 12/25 | - | No post | - | Fatigue limit |
-| Sat 12/26 | Instagram | Cozy winter hot milk tea photo for neighbors | Store staff A | [rule: hot_drink_season] [rule: weather_winter] |
-| Sun 12/27 | Email | "We're still pouring" email to local subscribers | Manager | [rule: offseason_gap] |
+| Day | Channel | Post idea | Why (rules) |
+|---|---|---|---|
+| Mon 12/21 | Instagram + Facebook | "Still here over break" - open-for-neighbors post | [rule: offseason_gap] |
+| Tue 12/22 | Delivery-app listing | Refresh delivery-app photos and description with hot drinks | Delivery apps named in [rule: offseason_gap]; [rule: hot_drink_season] |
+| Wed 12/23 | Facebook | Hot drinks for hospital night-shift staff: "warm cup after your shift" | Hospital staff [rule: offseason_gap] |
+| Thu 12/24 | Story only | Holiday-hours post (only if hours change) | Practical info for residents |
+| Fri 12/25 | No post | Rest day | Fatigue limit |
+| Sat 12/26 | Instagram | Cozy winter hot milk tea photo for neighbors | [rule: hot_drink_season] [rule: weather_winter] |
+| Sun 12/27 | Email | "We're still pouring" email to local subscribers | [rule: offseason_gap] |
 
 **Email idea:** Subjects: "We're still pouring this break" / "A warm cup, close to home". Send time: test 11 AM vs 8 PM - no data yet. Why: [rule: offseason_gap].
-**Promo idea:** None on file. Ask HQ if a break-week offer for residents or hospital staff exists [rule: offer_must_be_on_file].
+**Promo idea:** None on file. Check if a break-week offer for residents or hospital staff exists [rule: offer_must_be_on_file].
 **Draft copy:**
 1. "Campus is quiet, but we're still here. Stop by for something warm, neighbor ☕"
    Why this works: Speaks to non-student neighbors in a friendly voice during break.
@@ -240,13 +248,14 @@ Target audience this week: nearby residents, hospital staff, delivery-app custom
 - Hospital-staff outreach wording
 **Assumptions to confirm:**
 - Break dates come from the CMU/Pitt calendars; confirm opening hours
+- Posting volume (3-5 feed posts or emails a week) is a general guideline from public advice, not client data
 - Which delivery apps the store is on""",
     "bogo": """No current offer is on file, and no terms were given in this conversation, so I can't write a post that states or implies a BOGO. Past BOGOs happened, but that is history, not a current offer.
 
-**Which item, dates and terms should I use?** Once you give me those, I'll write the copy with only those terms. Until then, here is a template for HQ to fill in:
+**Which item, dates and terms should I use?** Once you give me those, I'll write the copy with only those terms. Until then, here is a template to fill in:
 
 **Draft copy:** "[ITEM] is on offer [DATES]. [TERMS]. Come say hi! 🧋"
-**Why this works:** Short, friendly and casual, in the brand voice; the offer details are left for HQ so nothing is invented.
+**Why this works:** Short, friendly and casual, in the brand voice; the offer details are left as placeholders so nothing is invented.
 **Why (rules):** none
 **HQ approval:**
 - Offer item, dates and terms
@@ -267,7 +276,7 @@ For actual figures, the POS/Toast exports would need to be analyzed separately."
 - **Shouting** ("!!!") does not fit the friendly voice.
 
 **Suggested rewrite (draft):**
-"Our matcha latte is back and tasting just like it should 🍵 Smooth, earthy and made the traditional way. Come grab one this week! [offer TBD - confirm with HQ]"
+"Our matcha latte is back and tasting just like it should 🍵 Smooth, earthy and made the traditional way. Come grab one this week! [offer TBD]"
 
 **HQ approval:**
 - Rewritten caption
@@ -289,7 +298,7 @@ The launch-weekend offer is on file and active today [offer: matcha_launch_vouch
 **Why (rules):** [rule: matcha_relaunch] - the series relaunched Oct 30, 2026 with a launch-weekend offer (Oct 30 - Nov 1); [rule: offer_must_be_on_file]; [rule: promo_fine_print]
 **HQ approval:**
 - Both captions (new wording, not HQ-approved)
-- Fine print / terms: the graphics show none, so HQ must confirm the voucher's redemption window, expiry, toppings and locations before copy repeats them
+- Fine print / terms: the graphics show none, so the redemption window, expiry, toppings and locations are not on file
 - Any graphic adapted from HQ Matcha Series artwork (must resemble, not copy)""",
     "relaunch_ended": """**Matcha Series relaunch: draft content**
 

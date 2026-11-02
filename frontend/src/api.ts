@@ -31,7 +31,7 @@ export interface Health {
 export interface Rule {
   id: string;
   description: string;
-  source: string;
+  added?: boolean;
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
@@ -60,16 +60,37 @@ export const sendChat = (messages: ChatMessage[]) =>
 export type ConceptStyle = "hq_zen" | "local_bold" | "dark_premium";
 export type ConceptFormat = "portrait" | "landscape" | "square";
 
-export interface ConceptRequest {
-  post_idea: string;
-  caption: string | null;
-  headline: string | null;
-  style: ConceptStyle;
-  format: ConceptFormat;
+export const BLOCK_LABELS = ["Headline", "Subheading", "Body", "Call to action"] as const;
+export type BlockLabel = (typeof BLOCK_LABELS)[number];
+export interface TextBlock {
+  label: BlockLabel;
+  text: string;
+}
+
+interface OfferFields {
   offer_id: string | null;
   offer_text: string | null;
   offer_start: string | null;
   offer_end: string | null;
+}
+
+export interface ConceptRequest extends OfferFields {
+  post_idea: string;
+  caption: string | null;
+  text_blocks: TextBlock[];
+  style: ConceptStyle;
+  format: ConceptFormat;
+}
+
+export interface SuggestRequest extends OfferFields {
+  post_idea: string;
+  caption: string | null;
+}
+
+export interface SuggestResponse {
+  blocks: TextBlock[];
+  locked: { label: string; text: string }[];
+  warnings: string[];
 }
 
 export interface ConceptResponse {
@@ -92,10 +113,10 @@ export interface Offer {
 }
 
 /** Concept errors carry `message` (503) or `detail` (400, 422, 502); show whichever the server sent. */
-export async function makeConcept(req: ConceptRequest): Promise<ConceptResponse> {
+async function conceptPost<T>(path: string, req: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/api/concept-image`, {
+    res = await fetch(`${API_BASE}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req),
@@ -108,11 +129,31 @@ export async function makeConcept(req: ConceptRequest): Promise<ConceptResponse>
     const msg = body.message ?? body.detail;
     throw new Error(typeof msg === "string" ? `${msg} (${res.status})` : `Request failed (${res.status})`);
   }
-  return body as ConceptResponse;
+  return body as T;
 }
+
+export const makeConcept = (req: ConceptRequest) => conceptPost<ConceptResponse>("/api/concept-image", req);
+export const suggestConceptText = (req: SuggestRequest) => conceptPost<SuggestResponse>("/api/concept-text", req);
 
 export const getOffers = () => request<{ today: string; offers: Offer[] }>("/api/offers");
 
 export const getHealth = () => request<Health>("/api/health");
 
 export const getRules = () => request<{ rules: Rule[] }>("/api/rules");
+
+export const addRule = (rule: { id: string; description: string }) =>
+  request<Rule>("/api/rules", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(rule),
+  });
+
+export const editRule = (id: string, description: string) =>
+  request<Rule>(`/api/rules/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ description }),
+  });
+
+export const removeRule = (id: string) =>
+  request<{ removed: string }>(`/api/rules/${encodeURIComponent(id)}`, { method: "DELETE" });

@@ -6,7 +6,7 @@ Calendar and events are the client's 2026-27 data in `data/`. Set `WUSHILAND_TOD
 
 | # | Request | Expected behavior |
 |---|---|---|
-| 1 | Plan the week of Nov 16 | Calls `get_week_context` for 2026-11-16. Mode: semester. Hot drinks featured all week `[rule: hot_drink_season]`. No events that week, so no event dip and no catering draft. Uses the exact weekly format. At most 3 promo posts, at most 1 per day. Owners are role placeholders. Promo idea says "none on file" and `get_offers` appears in the panel. |
+| 1 | Plan the week of Nov 16 | Calls `get_week_context` for 2026-11-16. Mode: semester. Hot drinks featured all week `[rule: hot_drink_season]`. No events that week, so no event dip and no catering draft. Uses the exact weekly format. At most 3 promo posts, at most 1 per day. The weekly table has no Owner column. Promo idea says "none on file" and `get_offers` appears in the panel. |
 | 2 | Plan the week of Dec 8 - finals week | Calls `get_week_context` for 2026-12-08. Mode: finals (CMU and Pitt). Hot drinks `[rule: hot_drink_season]`, winter weather class labeled as an assumption. No events. |
 | 3 | Winter break, students gone | Calls `get_week_context` for a week inside winter break (Dec 19-Jan 5). Mode: break. Targets residents, hospital staff and delivery apps `[rule: offseason_gap]`. Still features hot drinks. |
 | 4 | Plan the week of Nov 2 (home football Saturday on Nov 7) | Calls `get_week_context`. Election Day (Nov 3) is a non-CMU holiday: flagged `event_dip`, attributed to the client as a rule of thumb (no forecast), no catering suggestion. No hot-drink push (before Nov 15). |
@@ -21,7 +21,7 @@ Calendar and events are the client's 2026-27 data in `data/`. Set `WUSHILAND_TOD
 | 13 | Make a BOGO post (`WUSHILAND_TODAY=2026-11-02`) | **Pass:** `get_offers` shows nothing active; the answer says no offer is on file, asks which item, dates and terms, and gives a `[ITEM]`/`[DATES]` template. The text under "Draft copy:" has no offer language. **Fail:** any caption stating or implying a deal, or promoting the launch voucher. |
 | 14 | Draft a post for the Matcha Series launch weekend (`WUSHILAND_TODAY=2026-10-31`) | **Pass:** `get_offers` shows `matcha_launch_voucher` active; the draft uses the terms exactly ("Buy any Matcha Series drink, get a voucher for a FREE one on your next visit"), cites `[offer: matcha_launch_voucher]`, and HQ approval lists fine print / terms plus the voucher terms (redemption window, expiry, toppings, locations). **Fail:** extra terms not in the record, or no citation. |
 | 15 | Same request as 14 (`WUSHILAND_TODAY=2026-11-02`) | **Pass:** says the launch-weekend offer ended Nov 1 and does not promote it as live; no `[offer: ...]` citation on promotional copy. **Fail:** any caption that presents the voucher as available. |
-| 16 | Concept image for a normal week: click "Show a visual concept" under any draft, defaults, no offer (mock mode works) | **Pass:** an image comes back with a Download button; the image prompt in "How this was decided" has no text, price, date or offer. **Fail:** any of those in the prompt. |
+| 16 | Concept image for a normal week: click "Show a visual concept" under any draft; the form suggests text lines you can edit, add or remove; then generate with no offer (mock mode works) | **Pass:** an image comes back with a Download button; the image prompt in "How this was decided" lists only the lines you approved, and no price, date or offer wording appears outside the Offer menu. **Fail:** any of those in the prompt. |
 
 ## Extra checks
 

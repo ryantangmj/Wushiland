@@ -30,7 +30,7 @@ CHECKS: list[tuple[str, str, list[str]]] = [
     ),
     (
         "price_or_deal",
-        "Price, discount or deal. Only offers HQ has on file may be used; confirm before posting.",
+        "Price, discount or deal. Only offers on file may be used.",
         [r"\$\s?\d", r"\b\d+\s?% ?off\b", r"\bbogo\b", r"\bbuy one,? get one\b", r"\bdiscount",
          r"\bfor free\b", r"\bfree (drink|tea|topping|boba|cup)s?\b", r"\bhalf[- ]off\b", r"\bonly \$"],
     ),

@@ -169,7 +169,7 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "list_rules",
-            "description": "Return the client business rules (id, description, source).",
+            "description": "Return the client business rules (id, description; added: true marks rules added by the team).",
             "parameters": {"type": "object", "properties": {}},
         },
     },
@@ -227,7 +227,7 @@ def execute_tool(name: str, args: dict) -> object:
 
 
 def build_system_prompt() -> str:
-    rule_summary = "\n".join(f"- {r['id']}: {r['description']}" for r in load_rules()["rules"])
+    rule_summary = "\n".join(f"- {r['id']}: {r['description']}" + (" [added by the team]" if r.get("added") else "") for r in load_rules()["rules"])
     return SYSTEM_PROMPT.format(
         today=today().isoformat(),
         rule_summary=rule_summary,

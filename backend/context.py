@@ -19,6 +19,8 @@ import pandas as pd
 import offers
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+RULES_PATH = DATA_DIR / "rules.json"
+RULE_ID_PATTERN = re.compile(r"^[a-z0-9_]{2,40}$")
 PLACEHOLDER_MARK = "PLACEHOLDER"
 MATCHA_RELAUNCH_DATE = date(2026, 10, 30)  # rule: matcha_relaunch
 
@@ -46,8 +48,53 @@ _today = today  # parse_date has a `today` parameter that shadows the function
 
 @lru_cache
 def load_rules() -> dict:
-    with open(DATA_DIR / "rules.json", encoding="utf-8") as f:
+    with open(RULES_PATH, encoding="utf-8") as f:
         return json.load(f)
+
+
+def _save_rules(data: dict) -> None:
+    tmp = RULES_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(RULES_PATH)
+    load_rules.cache_clear()
+
+
+def add_rule(rule_id: str, description: str) -> dict:
+    """Add a rule. Raises ValueError for a bad or duplicate id or an empty description."""
+    if not RULE_ID_PATTERN.match(rule_id):
+        raise ValueError("Rule id must be 2-40 characters: lowercase letters, digits and underscores.")
+    if not description.strip():
+        raise ValueError("Rule description must not be empty.")
+    data = json.loads(json.dumps(load_rules()))
+    if any(r["id"] == rule_id for r in data["rules"]):
+        raise ValueError(f"A rule with id '{rule_id}' already exists.")
+    rule = {"id": rule_id, "description": description.strip(), "added": True}
+    data["rules"].append(rule)
+    _save_rules(data)
+    return rule
+
+
+def update_rule(rule_id: str, description: str) -> dict:
+    """Change a rule's description (its id stays). Raises KeyError if missing, ValueError if empty."""
+    if not description.strip():
+        raise ValueError("Rule description must not be empty.")
+    data = json.loads(json.dumps(load_rules()))
+    rule = next((r for r in data["rules"] if r["id"] == rule_id), None)
+    if rule is None:
+        raise KeyError(rule_id)
+    rule["description"] = description.strip()
+    _save_rules(data)
+    return rule
+
+
+def remove_rule(rule_id: str) -> None:
+    """Remove a rule. Raises KeyError if it does not exist."""
+    data = json.loads(json.dumps(load_rules()))
+    kept = [r for r in data["rules"] if r["id"] != rule_id]
+    if len(kept) == len(data["rules"]):
+        raise KeyError(rule_id)
+    data["rules"] = kept
+    _save_rules(data)
 
 
 @lru_cache
@@ -180,6 +227,9 @@ def get_day_context(value: date | datetime | str, today: date | None = None) -> 
         rules.append("offseason_gap")
     if d == MATCHA_RELAUNCH_DATE:
         rules.append("matcha_relaunch")
+
+    known_rules = {r["id"] for r in load_rules()["rules"]}
+    rules = [r for r in rules if r in known_rules]  # a removed rule is no longer triggered or cited
 
     return {
         "date": key,

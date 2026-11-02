@@ -221,7 +221,7 @@ def test_concept_dirty_prompt_twice_is_422_and_skips_image_api(monkeypatch):
 
 def test_concept_text_comes_from_code_not_the_model(monkeypatch):
     monkeypatch.setenv("WUSHILAND_TODAY", "2026-10-31")
-    body = concept_post(headline="The Matcha Series is back", offer_id="matcha_launch_voucher").json()
+    body = concept_post(text_blocks=[{"label": "Headline", "text": "The Matcha Series is back"}], offer_id="matcha_launch_voucher").json()
     prompt = body["image_prompt"]
     assert '"The Matcha Series is back"' in prompt
     assert '"Buy any Matcha Series drink, get a voucher for a FREE one on your next visit"' in prompt
@@ -236,9 +236,11 @@ def test_concept_without_text_keeps_the_no_text_constraint():
     assert "no text, no letters, no numbers" in prompt and "Text to render" not in prompt
 
 
-def test_concept_headline_with_offer_language_is_400():
-    r = concept_post(headline="Buy one get one free today")
+def test_concept_text_block_with_offer_language_is_400():
+    r = concept_post(text_blocks=[{"label": "Headline", "text": "Buy one get one free today"}])
     assert r.status_code == 400 and "Offer menu" in r.json()["detail"]
+    for bad in ("Only $5 today", "Healthy and detox", "Back on Nov 16"):
+        assert concept_post(text_blocks=[{"label": "Body", "text": bad}]).status_code == 400, bad
 
 
 def test_concept_typed_offer_spells_out_terms_and_dates(monkeypatch):
@@ -254,4 +256,98 @@ def test_concept_typed_offer_validation(monkeypatch):
     assert concept_post(offer_text="BOGO", offer_start="2026-11-01").status_code == 400  # past
     assert concept_post(offer_text="BOGO", offer_start="2026-11-05", offer_end="2026-11-04").status_code == 400
     assert concept_post(offer_text="BOGO", offer_start="2026-11-03", offer_id="nope").status_code == 400
-    assert concept_post(headline="BOGO", offer_text="BOGO", offer_start="2026-11-03").status_code == 200
+    assert concept_post(text_blocks=[{"label": "Headline", "text": "BOGO"}], offer_text="BOGO", offer_start="2026-11-03").status_code == 400  # offer wording only via the offer fields
+
+
+# ---------- add / remove rules ----------
+
+def test_add_and_remove_rule_roundtrip():
+    r = client.post("/api/rules", json={"id": "no_emoji_walls", "description": "Never use more than two emoji."})
+    assert r.status_code == 201 and r.json()["added"] is True
+    ids = [x["id"] for x in client.get("/api/rules").json()["rules"]]
+    assert "no_emoji_walls" in ids
+    import agent
+    assert "no_emoji_walls: Never use more than two emoji. [added by the team]" in agent.build_system_prompt()
+    assert client.delete("/api/rules/no_emoji_walls").json() == {"removed": "no_emoji_walls"}
+    assert "no_emoji_walls" not in [x["id"] for x in client.get("/api/rules").json()["rules"]]
+
+
+def test_add_rule_validation():
+    assert client.post("/api/rules", json={"id": "Bad Id!", "description": "x"}).status_code == 422
+    assert client.post("/api/rules", json={"id": "ok_id", "description": ""}).status_code == 422
+    assert client.post("/api/rules", json={"id": "event_dip", "description": "dup"}).status_code == 409
+    assert client.delete("/api/rules/does_not_exist").status_code == 404
+
+
+def test_removed_rule_is_no_longer_triggered_or_cited():
+    from context import get_day_context
+    assert "hot_drink_season" in get_day_context("2026-11-16")["rules_triggered"]
+    client.delete("/api/rules/hot_drink_season")
+    assert "hot_drink_season" not in get_day_context("2026-11-16")["rules_triggered"]
+    assert get_day_context("2026-11-16")["hot_drink_flag"] is True  # the date logic in code is unchanged
+
+
+def test_tests_never_touch_the_real_rules_file():
+    import context
+    client.post("/api/rules", json={"id": "temp_rule", "description": "x"})
+    assert "temp_rule" not in (context.DATA_DIR / "rules.json").read_text(encoding="utf-8")
+
+
+def test_edit_rule_changes_description_only():
+    r = client.put("/api/rules/event_dip", json={"description": "Dips are roughly 20-33% (edited)."})
+    assert r.status_code == 200 and r.json()["id"] == "event_dip" and "added" not in r.json()
+    rules = {x["id"]: x for x in client.get("/api/rules").json()["rules"]}
+    assert rules["event_dip"]["description"].endswith("(edited).")
+    assert len(rules) == 12
+    assert client.put("/api/rules/event_dip", json={"description": ""}).status_code == 422
+    assert client.put("/api/rules/nope", json={"description": "x"}).status_code == 404
+
+
+# ---------- editable text blocks ----------
+
+def test_concept_blocks_are_rendered_in_hierarchy_with_offer_lines_last():
+    body = concept_post(text_blocks=[
+        {"label": "Headline", "text": "Warm up with us"},
+        {"label": "Subheading", "text": "Tea first, every cup"},
+        {"label": "Call to action", "text": "Come say hi"},
+    ], offer_text="Buy one get one", offer_start="2026-11-03").json()
+    prompt = body["image_prompt"]
+    order = [prompt.index(x) for x in ("Headline (largest", "Subheading (medium", "Call to action (small",
+                                       "Offer line (prominent", "Dates (small caps")]
+    assert order == sorted(order)
+    assert '"Warm up with us"' in prompt and '"Buy one get one"' in prompt
+
+
+def test_too_many_or_unknown_blocks_are_rejected():
+    many = [{"label": "Body", "text": f"line {i}"} for i in range(6)]
+    assert concept_post(text_blocks=many).status_code == 422
+    assert concept_post(text_blocks=[{"label": "Logo", "text": "x"}]).status_code == 422
+    assert concept_post(text_blocks=[{"label": "Body", "text": "x" * 121}]).status_code == 422
+
+
+def test_suggest_text_returns_free_blocks_and_locked_offer_lines(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-10-31")
+    r = client.post("/api/concept-text", json={"post_idea": "Matcha weekend", "offer_id": "matcha_launch_voucher"})
+    body = r.json()
+    assert r.status_code == 200 and body["blocks"][0]["label"] == "Headline"
+    assert [b["label"] for b in body["locked"]] == ["Offer line", "Dates"]
+    assert "FREE one on your next visit" in body["locked"][0]["text"]
+
+
+def test_suggest_text_rejects_past_offers_and_empty_idea(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
+    assert client.post("/api/concept-text", json={"post_idea": "x", "offer_id": "matcha_launch_voucher"}).status_code == 400
+    assert client.post("/api/concept-text", json={"post_idea": ""}).status_code == 422
+
+
+def test_live_suggestions_are_filtered_by_code(monkeypatch):
+    import llm
+    monkeypatch.setenv("WUSHILAND_MOCK", "0")
+    reply = ('{"blocks": [{"label": "Headline", "text": "Warm up with us"},'
+             ' {"label": "Subheading", "text": "50% off all week"},'
+             ' {"label": "Call to action", "text": "Healthiest tea in town"},'
+             ' {"label": "Logo", "text": "x"}]}')
+    monkeypatch.setattr(llm, "complete", lambda system, user: reply)
+    body = client.post("/api/concept-text", json={"post_idea": "Winter break"}).json()
+    assert [b["text"] for b in body["blocks"]] == ["Warm up with us"]
+    assert len(body["warnings"]) == 2
