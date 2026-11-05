@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { addRule, editRule, getRules, removeRule, type Health, type Rule, type RuleLevel } from "../api";
 import AssetLibrary from "./AssetLibrary";
 import CalendarPanel from "./CalendarPanel";
@@ -10,11 +10,44 @@ interface Props {
   health: Health | null;
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+const DEFAULT_WIDTH = 384;
+const MIN_WIDTH = 320;
+const MAX_WIDTH = 760;
+const WIDTH_KEY = "wushiland.toolsWidth";
+
+/** Wide windows keep room for the chat; below that the panel overlays the chat, so it may fill the window. */
+function clampWidth(w: number): number {
+  const room = window.innerWidth >= 1280 ? window.innerWidth - 416 : window.innerWidth;
+  return Math.round(Math.max(MIN_WIDTH, Math.min(w, MAX_WIDTH, room)));
+}
+
+function savedWidth(): number {
+  try {
+    return clampWidth(Number(localStorage.getItem(WIDTH_KEY)) || DEFAULT_WIDTH);
+  } catch {
+    return DEFAULT_WIDTH;
+  }
+}
+
+interface PanelProps {
+  title: string;
+  count?: number;
+  onOpen?: () => void;
+  children: ReactNode;
+}
+
+function Panel({ title, count, onOpen, children }: PanelProps) {
   return (
-    <details className="rounded-lg border border-boba-200">
-      <summary className="cursor-pointer select-none px-3 py-2 font-medium hover:bg-boba-50">{title}</summary>
-      <div className="px-3 pb-3 pt-1">{children}</div>
+    <details className="group border-b border-boba-200" onToggle={(e) => e.currentTarget.open && onOpen?.()}>
+      <summary className="flex cursor-pointer list-none select-none items-center gap-2.5 px-4 py-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-black group-open:text-black [&::-webkit-details-marker]:hidden">
+        <span className="h-3.5 w-0.5 rounded-full bg-boba-200 transition-colors group-open:bg-boba-600" />
+        <span className="flex-1">{title}</span>
+        {count !== undefined && <span className="text-xs font-normal tabular-nums text-gray-400">{count}</span>}
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5 text-gray-400 transition-transform group-open:rotate-180">
+          <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </summary>
+      <div className="px-4 pb-4 pt-1">{children}</div>
     </details>
   );
 }
@@ -45,7 +78,8 @@ const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "_").re
 export default function Sidebar({ placeholderActive, healthError, health }: Props) {
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showRules, setShowRules] = useState(false);
+  const [width, setWidth] = useState(savedWidth);
+  const [dragging, setDragging] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,9 +101,40 @@ export default function Sidebar({ placeholderActive, healthError, health }: Prop
     }
   }
 
-  async function toggleRules() {
-    if (!showRules && !rules) await reload();
-    setShowRules((s) => !s);
+  useEffect(() => {
+    reload();
+  }, []);
+
+  function resize(w: number) {
+    const next = clampWidth(w);
+    setWidth(next);
+    try {
+      localStorage.setItem(WIDTH_KEY, String(next));
+    } catch {
+      // The panel just goes back to its default width next time.
+    }
+  }
+
+  function startDrag(e: PointerEvent<HTMLDivElement>) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    document.body.style.userSelect = "none";
+    setDragging(true);
+  }
+
+  function drag(e: PointerEvent<HTMLDivElement>) {
+    if (dragging) resize(window.innerWidth - e.clientX);
+  }
+
+  function endDrag() {
+    document.body.style.userSelect = "";
+    setDragging(false);
+  }
+
+  function onHandleKey(e: KeyboardEvent<HTMLDivElement>) {
+    const step = { ArrowLeft: 24, ArrowRight: -24 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    resize(width + step);
   }
 
   async function onAdd(e: FormEvent) {
@@ -121,29 +186,46 @@ export default function Sidebar({ placeholderActive, healthError, health }: Prop
   }
 
   return (
-    <aside className="absolute inset-y-0 right-0 z-10 w-full max-w-96 space-y-3 overflow-y-auto border-l border-boba-200 bg-white p-4 shadow-lg xl:relative xl:w-96 xl:shrink-0 xl:shadow-none">
+    <aside
+      style={{ width }}
+      className="absolute inset-y-0 right-0 z-10 max-w-full border-l border-boba-200 bg-white shadow-lg xl:relative xl:max-w-[calc(100vw-26rem)] xl:shrink-0 xl:shadow-none"
+    >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize tools panel"
+        aria-valuenow={width}
+        aria-valuemin={MIN_WIDTH}
+        aria-valuemax={MAX_WIDTH}
+        tabIndex={0}
+        title="Drag to resize. Double-click to reset."
+        onPointerDown={startDrag}
+        onPointerMove={drag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onDoubleClick={() => resize(DEFAULT_WIDTH)}
+        onKeyDown={onHandleKey}
+        className="group/handle absolute inset-y-0 -left-1.5 z-20 flex w-3 cursor-col-resize touch-none justify-center focus:outline-none"
+      >
+        <span className={`h-full w-0.5 transition-colors group-hover/handle:bg-boba-600 group-focus-visible/handle:bg-boba-600 ${dragging ? "bg-boba-600" : "bg-transparent"}`} />
+      </div>
+      <div className="relative h-full overflow-y-auto">
+      <p className="border-b border-boba-200 px-4 py-3 text-xs font-medium text-gray-400">Brand tools</p>
       {healthError && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{healthError}</div>
+        <div className="m-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{healthError}</div>
       )}
       {placeholderActive && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="m-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <strong>Placeholder data in use.</strong> The CMU/Pitt calendar and events are generated examples. Verify against the official calendars before
           relying on any dates.
         </div>
       )}
 
-      <section>
-        <button
-          type="button"
-          onClick={toggleRules}
-          className="w-full rounded-lg border border-boba-200 px-3 py-2 text-left font-medium text-boba-700 hover:bg-boba-50"
-        >
-          {showRules ? "Hide all rules" : `All rules${rules ? ` (${rules.length})` : ""}`}
-        </button>
-        {showRules && error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-        {showRules && rules && (
+      <Panel title="Rules" count={rules?.length}>
+        {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+        {rules && (
           <>
-            <form onSubmit={onAdd} className="mt-2 space-y-2 rounded border border-boba-200 bg-boba-50/50 p-2 text-sm">
+            <form onSubmit={onAdd} className="space-y-2 rounded-lg bg-gray-50 p-3 text-sm">
               <p className="font-medium">Add a rule</p>
               <input
                 value={name}
@@ -183,7 +265,7 @@ export default function Sidebar({ placeholderActive, healthError, health }: Prop
             )}
             <ul className="mt-2 space-y-2">
               {shownRules.map((r) => (
-                <li key={r.id} className="rounded border border-boba-100 p-2 text-sm">
+                <li key={r.id} className="rounded-lg border border-boba-200 p-2.5 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-mono text-xs font-semibold text-boba-700">{r.id}</p>
                     <span className="shrink-0 space-x-3 text-xs">
@@ -232,7 +314,7 @@ export default function Sidebar({ placeholderActive, healthError, health }: Prop
             </ul>
           </>
         )}
-      </section>
+      </Panel>
 
       <Panel title="Brand assets">
         <AssetLibrary />
@@ -246,6 +328,7 @@ export default function Sidebar({ placeholderActive, healthError, health }: Prop
       <Panel title="How this tool works">
         <About health={health} />
       </Panel>
+      </div>
     </aside>
   );
 }

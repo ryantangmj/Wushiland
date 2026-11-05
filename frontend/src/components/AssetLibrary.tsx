@@ -64,7 +64,7 @@ export default function AssetLibrary() {
             </label>
           </div>
           <p className="text-xs text-gray-600">{k.hint}</p>
-          <ul className="mt-1 grid grid-cols-3 gap-2">
+          <ul className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
             {assets?.[k.id].map((a) => (
               <li key={a.name} className={`group relative rounded border border-boba-200 p-1 ${k.id === "logos" ? "bg-gray-400" : "bg-gray-100"}`} title={a.name}>
                 <a href={assetUrl(k.id, a.name)} target="_blank" rel="noreferrer">
