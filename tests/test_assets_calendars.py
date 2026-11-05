@@ -233,3 +233,9 @@ def test_guides_can_be_edited():
     assert client.put("/api/guides/brand_guide", json={"text": "# New guide"}).status_code == 200
     assert client.get("/api/guides/brand_guide").json()["text"] == "# New guide"
     assert client.get("/api/guides/rules").status_code == 404
+
+
+def test_every_asset_group_accepts_uploads():
+    for kind in ("logos", "brand_kit", "photos", "past_ads"):
+        assert upload("file.png", kind=kind).status_code == 201
+    assert set(client.get("/api/assets").json()) == {"logos", "brand_kit", "photos", "past_ads"}

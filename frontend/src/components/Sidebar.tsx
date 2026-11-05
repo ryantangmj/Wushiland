@@ -51,6 +51,12 @@ export default function Sidebar({ placeholderActive, healthError, health }: Prop
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shownRules = (rules ?? []).filter((r) => {
+    const haystack = `${r.id.replace(/_/g, " ")} ${r.description}`.toLowerCase();
+    return words.every((w) => haystack.includes(w));
+  });
 
   async function reload() {
     try {
@@ -137,8 +143,46 @@ export default function Sidebar({ placeholderActive, healthError, health }: Prop
         {showRules && error && <p className="mt-2 text-sm text-red-700">{error}</p>}
         {showRules && rules && (
           <>
+            <form onSubmit={onAdd} className="mt-2 space-y-2 rounded border border-boba-200 bg-boba-50/50 p-2 text-sm">
+              <p className="font-medium">Add a rule</p>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value.slice(0, 40))}
+                placeholder="Short name, e.g. no emoji walls"
+                className="w-full rounded border border-boba-200 bg-white px-2 py-1"
+              />
+              {name && <p className="font-mono text-xs text-gray-500">id: {slug(name) || "(needs letters or digits)"}</p>}
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value.slice(0, 500))}
+                rows={3}
+                placeholder="What should the planner do or avoid?"
+                className="w-full resize-none rounded border border-boba-200 bg-white px-2 py-1"
+              />
+              <button
+                type="submit"
+                disabled={busy || slug(name).length < 2 || !description.trim()}
+                className="rounded-lg bg-boba-600 px-3 py-1 font-medium text-black hover:bg-boba-500 disabled:opacity-40"
+              >
+                Add rule
+              </button>
+              <p className="text-xs text-gray-600">Added rules are sent to the planner as team instructions for new answers.</p>
+            </form>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search rules"
+              placeholder="Search rules"
+              className="mt-2 w-full rounded border border-boba-200 bg-white px-2 py-1 text-sm"
+            />
+            {query.trim() && (
+              <p className="mt-1 text-xs text-gray-600">
+                {shownRules.length} of {rules.length} rules
+              </p>
+            )}
             <ul className="mt-2 space-y-2">
-              {rules.map((r) => (
+              {shownRules.map((r) => (
                 <li key={r.id} className="rounded border border-boba-100 p-2 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-mono text-xs font-semibold text-boba-700">{r.id}</p>
@@ -186,31 +230,6 @@ export default function Sidebar({ placeholderActive, healthError, health }: Prop
                 </li>
               ))}
             </ul>
-            <form onSubmit={onAdd} className="mt-3 space-y-2 rounded border border-boba-200 bg-boba-50/50 p-2 text-sm">
-              <p className="font-medium">Add a rule</p>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value.slice(0, 40))}
-                placeholder="Short name, e.g. no emoji walls"
-                className="w-full rounded border border-boba-200 bg-white px-2 py-1"
-              />
-              {name && <p className="font-mono text-xs text-gray-500">id: {slug(name) || "(needs letters or digits)"}</p>}
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value.slice(0, 500))}
-                rows={3}
-                placeholder="What should the planner do or avoid?"
-                className="w-full resize-none rounded border border-boba-200 bg-white px-2 py-1"
-              />
-              <button
-                type="submit"
-                disabled={busy || slug(name).length < 2 || !description.trim()}
-                className="rounded-lg bg-boba-600 px-3 py-1 font-medium text-black hover:bg-boba-500 disabled:opacity-40"
-              >
-                Add rule
-              </button>
-              <p className="text-xs text-gray-600">Added rules are sent to the planner as team instructions for new answers.</p>
-            </form>
           </>
         )}
       </section>

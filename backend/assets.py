@@ -15,7 +15,7 @@ from PIL import Image, UnidentifiedImageError
 from context import DATA_DIR
 
 ASSETS_DIR = DATA_DIR / "assets"
-KINDS = ("logos", "references")
+KINDS = ("logos", "brand_kit", "photos", "past_ads")
 MAX_BYTES = 15 * 1024 * 1024
 FORMATS = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
 

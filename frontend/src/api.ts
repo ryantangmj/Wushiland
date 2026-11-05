@@ -167,7 +167,7 @@ export const editRule = (id: string, description: string, level?: RuleLevel) =>
 export const removeRule = (id: string) =>
   request<{ removed: string }>(`/api/rules/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-export type AssetKind = "logos" | "references";
+export type AssetKind = "logos" | "brand_kit" | "photos" | "past_ads";
 
 export interface Asset {
   name: string;

@@ -3,7 +3,9 @@ import { assetUrl, deleteAsset, getAssets, uploadAsset, type Asset, type AssetKi
 
 const KINDS: { id: AssetKind; label: string; hint: string }[] = [
   { id: "logos", label: "Logos", hint: "Approved logos only. PNG with a transparent background works best." },
-  { id: "references", label: "Past ads and photos", hint: "Kept for the team to look at. These are not sent to any AI." },
+  { id: "brand_kit", label: "Brand kit", hint: "Color sheets, logo rules and other brand reference pages." },
+  { id: "photos", label: "Photos", hint: "Product and ingredient photography." },
+  { id: "past_ads", label: "Past ads", hint: "Earlier promotions, for reference." },
 ];
 
 export default function AssetLibrary() {
@@ -50,7 +52,7 @@ export default function AssetLibrary() {
 
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-gray-600">Files stay in this tool's data/assets folder. The tool doesn't upload them anywhere.</p>
+      <p className="text-gray-600">Files stay in this tool's data/assets folder. The tool doesn't upload them anywhere, and only logos are used on images.</p>
       {error && <p className="text-red-700">{error}</p>}
       {KINDS.map((k) => (
         <div key={k.id}>

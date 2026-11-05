@@ -12,7 +12,7 @@ Chat planner for posts, emails and promos. Code computes the facts; the LLM only
 
 **Keep this repo private.** `data/` contains client materials (calendar, offers, graphics and Instagram screenshots). No file in `data/` is ever sent to an image API; only text prompts are.
 
-**Brand assets** live in `data/assets/logos/` and `data/assets/references/`, and the app's Brand tools panel adds and removes them. They are plain local files, so the whole tool can be zipped and handed over. Picked logos are placed on finished images by code, resized proportionally and otherwise untouched.
+**Brand assets** live in `data/assets/` (`logos`, `brand_kit`, `photos`, `past_ads`), and the app's Brand tools panel adds and removes them. They are plain local files, so the whole tool can be zipped and handed over. Picked logos are placed on finished images by code, resized proportionally and otherwise untouched.
 
 **Calendars** are imported in the Brand tools panel: `.ics`, `.csv` and `.xlsx` are read by code; PDFs and pasted text are read by the chat model. Every date is reviewed before saving to `data/events.csv`, and school periods there override `data/calendar.csv`. Remove an old year as one unit in the same panel.
 

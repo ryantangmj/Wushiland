@@ -88,7 +88,7 @@ Seasonal hook: only when the context card says hot-drink season (mid-Nov to end 
 
 ## 9. Style D: bright product photo (client photography, 2026)
 
-Reference files: data/assets/references/photo_*.jpg
+Reference files: data/assets/photos/
 
 - **Background:** one simple set per shoot: sky and hanging white linen, soft pastel corner, warm plain wall.
 - **Drinks:** three or four cups in a row at slightly different depths, with bright, clean color.
