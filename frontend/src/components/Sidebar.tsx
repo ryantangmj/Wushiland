@@ -1,14 +1,48 @@
-import { useState, type FormEvent } from "react";
-import { addRule, editRule, getRules, removeRule, type Rule } from "../api";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { addRule, editRule, getRules, removeRule, type Health, type Rule, type RuleLevel } from "../api";
+import AssetLibrary from "./AssetLibrary";
+import CalendarPanel from "./CalendarPanel";
+import GuideEditor from "./GuideEditor";
 
 interface Props {
   placeholderActive: boolean;
   healthError: string | null;
+  health: Health | null;
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="rounded-lg border border-boba-200">
+      <summary className="cursor-pointer select-none px-3 py-2 font-medium hover:bg-boba-50">{title}</summary>
+      <div className="px-3 pb-3 pt-1">{children}</div>
+    </details>
+  );
+}
+
+function About({ health }: { health: Health | null }) {
+  const model = (name: string | null | undefined) => (health?.mock_mode ? "none (mock mode)" : name || "not set");
+  return (
+    <div className="space-y-2 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3">
+        <dt className="text-gray-600">Writing model</dt>
+        <dd className="break-words font-mono text-xs leading-5">{model(health?.chat_model)}</dd>
+        <dt className="text-gray-600">Image model</dt>
+        <dd className="break-words font-mono text-xs leading-5">{model(health?.image_model)}</dd>
+      </dl>
+      <ul className="ml-4 list-disc space-y-1">
+        <li>Code works out dates, school status, offers and which rules apply.</li>
+        <li>AI writes the wording and pictures from those facts.</li>
+        <li>Every answer has a "How this was decided" panel showing each step.</li>
+        <li>Your messages and prompts go to OpenAI. Logos and past ads are never sent; PDFs and pasted calendars are sent as text to be read.</li>
+        <li>Everything is a draft until a person approves it.</li>
+      </ul>
+    </div>
+  );
 }
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
 
-export default function Sidebar({ placeholderActive, healthError }: Props) {
+export default function Sidebar({ placeholderActive, healthError, health }: Props) {
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
@@ -47,6 +81,15 @@ export default function Sidebar({ placeholderActive, healthError }: Props) {
     }
   }
 
+  async function onLevel(rule: Rule, level: RuleLevel) {
+    try {
+      await editRule(rule.id, rule.description, level);
+      await reload();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   async function onSaveEdit(rule: Rule) {
     try {
       await editRule(rule.id, draft.trim());
@@ -72,7 +115,7 @@ export default function Sidebar({ placeholderActive, healthError }: Props) {
   }
 
   return (
-    <aside className="w-96 shrink-0 space-y-4 overflow-y-auto border-l border-boba-200 bg-white p-4">
+    <aside className="absolute inset-y-0 right-0 z-10 w-full max-w-96 space-y-3 overflow-y-auto border-l border-boba-200 bg-white p-4 shadow-lg xl:relative xl:w-96 xl:shrink-0 xl:shadow-none">
       {healthError && (
         <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{healthError}</div>
       )}
@@ -108,6 +151,15 @@ export default function Sidebar({ placeholderActive, healthError }: Props) {
                       </button>
                     </span>
                   </div>
+                  <select
+                    aria-label={`Level for ${r.id}`}
+                    value={r.level ?? "guideline"}
+                    onChange={(e) => onLevel(r, e.target.value as RuleLevel)}
+                    className={`mt-1 rounded border border-boba-200 px-1 text-xs ${r.level === "must" ? "bg-boba-600 font-medium" : "bg-white"}`}
+                  >
+                    <option value="must">Must follow</option>
+                    <option value="guideline">Guideline</option>
+                  </select>
                   {editing === r.id ? (
                     <div className="mt-1 space-y-1">
                       <textarea
@@ -120,7 +172,7 @@ export default function Sidebar({ placeholderActive, healthError }: Props) {
                         type="button"
                         onClick={() => onSaveEdit(r)}
                         disabled={!draft.trim()}
-                        className="mr-2 rounded bg-boba-600 px-2 py-0.5 text-white hover:bg-boba-700 disabled:opacity-40"
+                        className="mr-2 rounded bg-boba-600 px-2 py-0.5 text-black hover:bg-boba-500 disabled:opacity-40"
                       >
                         Save
                       </button>
@@ -153,7 +205,7 @@ export default function Sidebar({ placeholderActive, healthError }: Props) {
               <button
                 type="submit"
                 disabled={busy || slug(name).length < 2 || !description.trim()}
-                className="rounded-lg bg-boba-600 px-3 py-1 font-medium text-white hover:bg-boba-700 disabled:opacity-40"
+                className="rounded-lg bg-boba-600 px-3 py-1 font-medium text-black hover:bg-boba-500 disabled:opacity-40"
               >
                 Add rule
               </button>
@@ -162,6 +214,19 @@ export default function Sidebar({ placeholderActive, healthError }: Props) {
           </>
         )}
       </section>
+
+      <Panel title="Brand assets">
+        <AssetLibrary />
+      </Panel>
+      <Panel title="Calendars">
+        <CalendarPanel />
+      </Panel>
+      <Panel title="Brand guidelines">
+        <GuideEditor />
+      </Panel>
+      <Panel title="How this tool works">
+        <About health={health} />
+      </Panel>
     </aside>
   );
 }

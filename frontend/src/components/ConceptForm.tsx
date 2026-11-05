@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   BLOCK_LABELS,
+  assetUrl,
+  getAssets,
   getOffers,
   makeConcept,
   suggestConceptText,
   type ConceptFormat,
   type ConceptResponse,
   type ConceptStyle,
+  type LogoPosition,
   type TextBlock,
 } from "../api";
 import DecisionPanel from "./DecisionPanel";
@@ -27,6 +30,28 @@ const STYLES: { id: ConceptStyle; label: string; hint: string }[] = [
     label: "Dark premium",
     hint: "Dark wood and slate, whisk and matcha powder, crafted feel",
   },
+  {
+    id: "bright_studio",
+    label: "Bright product photo",
+    hint: "Soft daylight with fresh ingredients around the cups",
+  },
+  {
+    id: "campus_pitt",
+    label: "Pitt spirit",
+    hint: "Blue and gold school colors, no university logos",
+  },
+  {
+    id: "campus_cmu",
+    label: "CMU spirit",
+    hint: "Red, gray and tartan school colors, no university logos",
+  },
+];
+const LOGO_POSITIONS: { id: LogoPosition; label: string }[] = [
+  { id: "top_right", label: "Top right" },
+  { id: "top_left", label: "Top left" },
+  { id: "bottom_center", label: "Bottom center" },
+  { id: "bottom_left", label: "Bottom left" },
+  { id: "bottom_right", label: "Bottom right" },
 ];
 const FORMATS: { id: ConceptFormat; label: string }[] = [
   { id: "portrait", label: "Portrait 9:16" },
@@ -66,6 +91,9 @@ export default function ConceptForm({ draft, busy, setBusy }: Props) {
     "Wushiland drink post";
   const [style, setStyle] = useState<ConceptStyle>("hq_zen");
   const [format, setFormat] = useState<ConceptFormat>("portrait");
+  const [logos, setLogos] = useState<string[]>([]);
+  const [logo, setLogo] = useState("");
+  const [logoPosition, setLogoPosition] = useState<LogoPosition>("top_right");
   const [offerText, setOfferText] = useState("");
   const [offerStart, setOfferStart] = useState("");
   const [offerEnd, setOfferEnd] = useState("");
@@ -114,6 +142,9 @@ export default function ConceptForm({ draft, busy, setBusy }: Props) {
     getOffers()
       .then((r) => setServerToday(r.today))
       .catch(() => undefined);
+    getAssets()
+      .then((r) => setLogos(r.logos.map((l) => l.name)))
+      .catch(() => undefined);
     suggest();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -137,6 +168,8 @@ export default function ConceptForm({ draft, busy, setBusy }: Props) {
             .map((b) => ({ label: b.label, text: b.text.trim() })),
           style,
           format,
+          logo: logo || null,
+          logo_position: logoPosition,
           ...offerFields,
         }),
       );
@@ -350,12 +383,51 @@ export default function ConceptForm({ draft, busy, setBusy }: Props) {
             </fieldset>
           </section>
 
+          <section className="space-y-2">
+            <h3 className="font-semibold text-boba-900">4. Logo (optional)</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Logo"
+                value={logo}
+                onChange={(e) => setLogo(e.target.value)}
+                className="rounded border border-boba-200 bg-white px-1 py-1"
+              >
+                <option value="">No logo</option>
+                {logos.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+              {logo && (
+                <>
+                  <select
+                    aria-label="Logo position"
+                    value={logoPosition}
+                    onChange={(e) => setLogoPosition(e.target.value as LogoPosition)}
+                    className="rounded border border-boba-200 bg-white px-1 py-1"
+                  >
+                    {LOGO_POSITIONS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                  <img src={assetUrl("logos", logo)} alt="" className="h-8 rounded bg-gray-300 p-0.5" />
+                </>
+              )}
+            </div>
+            <p className="text-gray-600">
+              Your exact logo file is placed on the finished image by code. AI never sees or redraws it.
+            </p>
+          </section>
+
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={generate}
               disabled={busy || suggesting || offerIncomplete}
-              className="rounded-lg bg-boba-600 px-4 py-1.5 font-medium text-white hover:bg-boba-700 disabled:opacity-40"
+              className="rounded-lg bg-boba-600 px-4 py-1.5 font-medium text-black hover:bg-boba-500 disabled:opacity-40"
             >
               {mine ? "Generating…" : "Generate concept"}
             </button>

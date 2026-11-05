@@ -20,7 +20,7 @@ interface DayCard {
 
 interface BrandResult {
   passed: boolean;
-  issues: { check: string; message: string; matches: string[] }[];
+  issues: { check: string; message: string; matches: string[]; level?: string }[];
   suggested_rewrite: string | null;
   rewrite_source: string | null;
 }
@@ -80,7 +80,7 @@ function CardTable({ cards }: { cards: DayCard[] }) {
 function BrandView({ r }: { r: BrandResult }) {
   return (
     <div className="text-sm">
-      <p className={r.passed ? "text-green-700" : "text-red-700"}>{r.passed ? "Passed all rule-based checks" : "Issues found:"}</p>
+      <p className={r.passed ? "text-green-700" : "text-red-700"}>{!r.passed ? "Issues found:" : r.issues.length ? "Passed. Style guidelines to consider:" : "Passed all rule-based checks"}</p>
       <ul className="ml-5 list-disc">
         {r.issues.map((i) => (
           <li key={i.check}>

@@ -9,6 +9,7 @@ export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [placeholderActive, setPlaceholderActive] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(() => window.innerWidth >= 1280); // closed by default in a split-screen window
 
   useEffect(() => {
     getHealth()
@@ -39,20 +40,31 @@ export default function App() {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="flex items-center justify-between border-b border-boba-200 bg-boba-700 px-6 py-3 text-white">
-        <div>
-          <h1 className="text-xl font-semibold">Wushiland Content Planner</h1>
-          <p className="text-sm text-boba-100">Static content drafts for Oakland · Local team drafts</p>
+      <header className="flex items-center justify-between gap-3 border-b-4 border-boba-600 bg-white px-4 py-2.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <img src="/wordmark.png" alt="Wushiland Boba" className="h-9 shrink-0" />
+          <div className="min-w-0 border-l border-boba-200 pl-4">
+            <h1 className="truncate font-semibold">Content Planner</h1>
+            <p className="hidden truncate text-sm text-gray-600 sm:block">Ideas and drafts for the Oakland team</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2 text-sm">
-          {health?.mock_mode && <span className="rounded bg-amber-300 px-2 py-0.5 font-medium text-amber-950">Mock mode</span>}
+        <div className="flex shrink-0 items-center gap-2 text-sm">
+          {health?.mock_mode && <span className="rounded bg-boba-100 px-2 py-0.5 font-medium">Mock mode</span>}
+          <button
+            type="button"
+            aria-expanded={toolsOpen}
+            onClick={() => setToolsOpen(!toolsOpen)}
+            className="rounded-lg border border-boba-300 px-3 py-1 font-medium hover:bg-boba-50"
+          >
+            {toolsOpen ? "Hide tools" : "Brand tools"}
+          </button>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col">
           <Chat messages={messages} loading={loading} onSend={send} />
         </main>
-        <Sidebar placeholderActive={placeholderActive} healthError={healthError} />
+        {toolsOpen && <Sidebar placeholderActive={placeholderActive} healthError={healthError} health={health} />}
       </div>
     </div>
   );

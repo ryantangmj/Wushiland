@@ -12,6 +12,12 @@ Chat planner for posts, emails and promos. Code computes the facts; the LLM only
 
 **Keep this repo private.** `data/` contains client materials (calendar, offers, graphics and Instagram screenshots). No file in `data/` is ever sent to an image API; only text prompts are.
 
+**Brand assets** live in `data/assets/logos/` and `data/assets/references/`, and the app's Brand tools panel adds and removes them. They are plain local files, so the whole tool can be zipped and handed over. Picked logos are placed on finished images by code, resized proportionally and otherwise untouched.
+
+**Calendars** are imported in the Brand tools panel: `.ics`, `.csv` and `.xlsx` are read by code; PDFs and pasted text are read by the chat model. Every date is reviewed before saving to `data/events.csv`, and school periods there override `data/calendar.csv`. Remove an old year as one unit in the same panel.
+
+**Guidelines.** Each rule is either "Must follow" or "Guideline", and the brand and visual guides are editable in the app.
+
 **Environment variables** (set in `backend/.env` or the shell; real environment variables win):
 
 | Variable | Meaning |
@@ -23,4 +29,4 @@ Chat planner for posts, emails and promos. Code computes the facts; the LLM only
 | `WUSHILAND_TODAY` | `YYYY-MM-DD` override for "today" (tests, demos). Default: today in America/New_York. |
 | `WUSHILAND_MOCK` | `1` = canned answers and a drawn placeholder concept, no network calls. |
 
-Concept images are staff inspiration only, saved to `outputs/concepts/` (git-ignored). If you give a headline or pick an offer, those exact strings (offer text, dates and fine print copied from `offers.json`) are sent to the image model to draw; the model can still misspell them, so check every letter. The images carry no banner, so label them as concepts yourself.
+Concept images are staff inspiration only, saved to `outputs/concepts/` (git-ignored). If you give a headline or type an offer, those exact strings (offer text, dates and fine print copied from `offers.json`) are sent to the image model to draw; the model can still misspell them, so check every letter. The images carry no banner, so label them as concepts yourself.

@@ -26,12 +26,17 @@ export interface Health {
   status: string;
   mock_mode: boolean;
   placeholder_data_active: boolean;
+  chat_model: string | null;
+  image_model: string | null;
 }
+
+export type RuleLevel = "must" | "guideline";
 
 export interface Rule {
   id: string;
   description: string;
   added?: boolean;
+  level?: RuleLevel;
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
@@ -57,8 +62,10 @@ export const sendChat = (messages: ChatMessage[]) =>
     body: JSON.stringify({ messages }),
   });
 
-export type ConceptStyle = "hq_zen" | "local_bold" | "dark_premium";
+export type ConceptStyle = "hq_zen" | "local_bold" | "dark_premium" | "bright_studio" | "campus_pitt" | "campus_cmu";
 export type ConceptFormat = "portrait" | "landscape" | "square";
+
+export type LogoPosition = "top_left" | "top_right" | "bottom_left" | "bottom_right" | "bottom_center";
 
 export const BLOCK_LABELS = ["Headline", "Subheading", "Body", "Call to action"] as const;
 export type BlockLabel = (typeof BLOCK_LABELS)[number];
@@ -80,6 +87,8 @@ export interface ConceptRequest extends OfferFields {
   text_blocks: TextBlock[];
   style: ConceptStyle;
   format: ConceptFormat;
+  logo: string | null;
+  logo_position: LogoPosition;
 }
 
 export interface SuggestRequest extends OfferFields {
@@ -141,19 +150,95 @@ export const getHealth = () => request<Health>("/api/health");
 
 export const getRules = () => request<{ rules: Rule[] }>("/api/rules");
 
-export const addRule = (rule: { id: string; description: string }) =>
+export const addRule = (rule: { id: string; description: string; level?: RuleLevel }) =>
   request<Rule>("/api/rules", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(rule),
   });
 
-export const editRule = (id: string, description: string) =>
+export const editRule = (id: string, description: string, level?: RuleLevel) =>
   request<Rule>(`/api/rules/${encodeURIComponent(id)}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ description }),
+    body: JSON.stringify({ description, level }),
   });
 
 export const removeRule = (id: string) =>
   request<{ removed: string }>(`/api/rules/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export type AssetKind = "logos" | "references";
+
+export interface Asset {
+  name: string;
+  size: number;
+}
+
+export const assetUrl = (kind: AssetKind, name: string) => `${API_BASE}/api/assets/${kind}/${encodeURIComponent(name)}`;
+
+export const getAssets = () => request<Record<AssetKind, Asset[]>>("/api/assets");
+
+export function uploadAsset(kind: AssetKind, file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return request<Asset>(`/api/assets/${kind}`, { method: "POST", body });
+}
+
+export const deleteAsset = (kind: AssetKind, name: string) =>
+  request<{ removed: string }>(`/api/assets/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" });
+
+export const CALENDAR_TYPES = [
+  { id: "city_event", label: "City event" },
+  { id: "campus_event", label: "Campus event" },
+  { id: "holiday", label: "Holiday" },
+  { id: "culture", label: "Cultural date" },
+  { id: "school_semester", label: "Classes in session" },
+  { id: "school_break", label: "School break" },
+  { id: "school_finals", label: "Finals" },
+] as const;
+export type CalendarType = (typeof CALENDAR_TYPES)[number]["id"];
+
+export interface CalendarEntry {
+  name: string;
+  start: string;
+  end: string;
+  type: CalendarType;
+  school: "both" | "cmu" | "pitt";
+}
+
+export interface CalendarSource {
+  source: string;
+  days: number;
+  first: string;
+  last: string;
+}
+
+export function previewCalendar(input: File | string) {
+  const body = new FormData();
+  if (typeof input === "string") body.append("text", input);
+  else body.append("file", input);
+  return request<{ entries: CalendarEntry[]; warnings: string[] }>("/api/calendar/preview", { method: "POST", body });
+}
+
+export const saveCalendar = (entries: CalendarEntry[], source: string) =>
+  request<{ added_days: number; source: string }>("/api/calendar/entries", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ entries, source }),
+  });
+
+export const getCalendarSources = () => request<{ sources: CalendarSource[] }>("/api/calendar/sources");
+
+export const removeCalendarSource = (source: string) =>
+  request<{ removed_days: number }>(`/api/calendar/sources?source=${encodeURIComponent(source)}`, { method: "DELETE" });
+
+export type GuideName = "brand_guide" | "visual_guide";
+
+export const getGuide = (name: GuideName) => request<{ name: string; text: string }>(`/api/guides/${name}`);
+
+export const saveGuide = (name: GuideName, text: string) =>
+  request<{ name: string; text: string }>(`/api/guides/${name}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });

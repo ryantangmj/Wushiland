@@ -12,6 +12,9 @@ import llm
 from context import DATA_DIR
 from prompts import BRAND_REWRITE_PROMPT
 
+# Style preferences: reported, but they don't fail the check. The client treats these as guidelines.
+GUIDELINE_CHECKS = {"corporate_tone", "shouting"}
+
 # (check id, message, regex patterns). Patterns are case-insensitive.
 CHECKS: list[tuple[str, str, list[str]]] = [
     (
@@ -59,7 +62,8 @@ def rule_check(text: str) -> list[dict]:
         flags = 0 if check_id == "shouting" else re.IGNORECASE
         matches = sorted({m.group(0) for p in patterns for m in re.finditer(p, text, flags)})
         if matches:
-            issues.append({"check": check_id, "message": message, "matches": matches})
+            level = "guideline" if check_id in GUIDELINE_CHECKS else "must"
+            issues.append({"check": check_id, "message": message, "matches": matches, "level": level})
     return issues
 
 
@@ -68,7 +72,7 @@ def brand_check(text: str, rewrite: bool = True) -> dict:
     issues = rule_check(text)
     result: dict = {
         "text": text,
-        "passed": not issues,
+        "passed": not any(i["level"] == "must" for i in issues),
         "issues": issues,
         "checked_against": "data/brand_guide.md (DRAFT) + rule-based checks in brand.py",
         "suggested_rewrite": None,

@@ -227,7 +227,10 @@ def execute_tool(name: str, args: dict) -> object:
 
 
 def build_system_prompt() -> str:
-    rule_summary = "\n".join(f"- {r['id']}: {r['description']}" + (" [added by the team]" if r.get("added") else "") for r in load_rules()["rules"])
+    rule_summary = "\n".join(
+        f"- {r['id']} ({r.get('level', 'guideline')}): {r['description']}" + (" [added by the team]" if r.get("added") else "")
+        for r in load_rules()["rules"]
+    )
     return SYSTEM_PROMPT.format(
         today=today().isoformat(),
         rule_summary=rule_summary,

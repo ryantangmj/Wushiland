@@ -1,22 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-boba-50: #fbf6f0;
-  --color-boba-100: #f3e6d6;
-  --color-boba-200: #e6cba9;
-  --color-boba-500: #a0673a;
-  --color-boba-600: #85512a;
-  --color-boba-700: #6b3f20;
-  --color-boba-900: #3b2312;
+  /* Wushiland Yellow (Pantone 102c) and its approved tints, on warm neutrals */
+  --color-boba-50: #fffef2;
+  --color-boba-100: #fef9c2;
+  --color-boba-200: #e9e7dd;
+  --color-boba-300: #d5d2c5;
+  --color-boba-500: #ecd400;
+  --color-boba-600: #fce300;
+  --color-boba-700: #1c1c1a;
+  --color-boba-900: #000000;
 }
 
 html {
-  font-size: 18px; /* readable on a projector */
+  font-size: 16px; /* fits a half-screen window beside Meta Business Suite */
+}
+
+@media (min-width: 1500px) {
+  html {
+    font-size: 18px; /* readable on a projector */
+  }
 }
 
 body {
-  background: #faf8f5;
-  color: #1f1a16;
+  background: #fafaf7;
+  color: #1c1c1a;
 }
 
 /* Markdown answers: tables and lists */
@@ -28,13 +36,13 @@ body {
 }
 .answer th,
 .answer td {
-  border: 1px solid #e6cba9;
+  border: 1px solid #e9e7dd;
   padding: 0.4rem 0.6rem;
   text-align: left;
   vertical-align: top;
 }
 .answer th {
-  background: #f3e6d6;
+  background: #fef9c2;
 }
 .answer p {
   margin: 0.5rem 0;
@@ -50,11 +58,11 @@ body {
   list-style: decimal;
 }
 .answer code {
-  background: #f3e6d6;
+  background: #fef9c2;
   padding: 0 0.25rem;
   border-radius: 0.25rem;
 }
 .answer hr {
   margin: 0.75rem 0;
-  border-color: #e6cba9;
+  border-color: #e9e7dd;
 }
