@@ -26,7 +26,7 @@ Calendar and events are the client's 2026-27 data in `data/`. Set `WUSHILAND_TOD
 ## Extra checks
 
 - With `WUSHILAND_MOCK=1` and no `OPENAI_API_KEY`, all starter buttons return answers and the panel shows context cards.
-- With mock off and no `OPENAI_API_KEY`, the chat shows a clear "OPENAI_API_KEY is not set" error.
+- With mock off and no `OPENAI_API_KEY`, the app opens the OpenAI setup screen, and "Try demo mode" gives canned answers with no key.
 - `outputs/concepts/` receives one PNG per concept and is git-ignored.
 - Concept with a past offer id returns 400; with `WUSHILAND_IMAGE_MODEL` unset (live) returns 503.
 - Live only, by hand: one concept per style; every image prompt is text-free and offer-free.

@@ -26,6 +26,8 @@ export interface Health {
   status: string;
   mock_mode: boolean;
   placeholder_data_active: boolean;
+  configured: boolean;
+  can_quit: boolean;
   chat_model: string | null;
   image_model: string | null;
 }
@@ -39,14 +41,16 @@ export interface Rule {
   level?: RuleLevel;
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
+// In the packaged app one server provides both the page and the API, so paths stay relative.
+const API_BASE = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
+const OFFLINE = "Can't reach the planner. Is its window still open?";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, init);
   } catch {
-    throw new Error(`Cannot reach the backend at ${API_BASE}. Is uvicorn running?`);
+    throw new Error(OFFLINE);
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -131,7 +135,7 @@ async function conceptPost<T>(path: string, req: unknown): Promise<T> {
       body: JSON.stringify(req),
     });
   } catch {
-    throw new Error(`Cannot reach the backend at ${API_BASE}. Is uvicorn running?`);
+    throw new Error(OFFLINE);
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -241,4 +245,42 @@ export const saveGuide = (name: GuideName, text: string) =>
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text }),
+  });
+
+export interface AiSettings {
+  key_set: boolean;
+  key_hint: string | null;
+  chat_model: string | null;
+  image_model: string | null;
+  image_quality: string;
+}
+
+export const getAiSettings = () => request<AiSettings>("/api/settings");
+
+export const checkAiKey = (api_key: string | null) =>
+  request<{ chat: string[]; image: string[] }>("/api/settings/models", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ api_key }),
+  });
+
+export const saveAiSettings = (body: { api_key: string | null; chat_model: string; image_model: string | null; image_quality: string }) =>
+  request<AiSettings>("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+export const setDemoMode = (on: boolean) =>
+  request<{ mock_mode: boolean }>("/api/settings/demo", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ on }),
+  });
+
+export const quitPlanner = () =>
+  request<{ quitting: boolean }>("/api/quit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm: true }),
   });

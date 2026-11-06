@@ -38,7 +38,7 @@ def image_quality() -> str:
 def generate(prompt: str, size: str) -> bytes:
     """Return PNG bytes. 180 s timeout; one retry on a 5xx response only."""
     if not os.getenv("OPENAI_API_KEY"):
-        raise ImageGenError("OPENAI_API_KEY is not set.", 503)
+        raise ImageGenError("Add your OpenAI key in Brand tools > AI settings.", 503)
     client = OpenAI(timeout=TIMEOUT_SECONDS, max_retries=0)  # we control the single retry ourselves
     for attempt in (1, 2):
         try:

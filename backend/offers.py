@@ -6,9 +6,10 @@ import json
 import re
 from datetime import date, timedelta
 from functools import lru_cache
-from pathlib import Path
 
-OFFERS_PATH = Path(__file__).resolve().parent.parent / "data" / "offers.json"
+import paths
+
+OFFERS_PATH = paths.DATA_DIR / "offers.json"
 RECENT_DAYS = 365
 
 # Offer language, shared by the draft-copy guard and the image-prompt check.

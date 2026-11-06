@@ -5,8 +5,9 @@ Run from this folder:  uvicorn main:app --reload
 
 from __future__ import annotations
 
+import os
+import threading
 from datetime import date
-from pathlib import Path
 from typing import Any, Literal
 
 from dotenv import load_dotenv
@@ -14,9 +15,12 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-load_dotenv(Path(__file__).resolve().parent / ".env")  # real environment variables win over .env
+import paths  # noqa: E402
+
+load_dotenv(paths.ENV_PATH)  # real environment variables win over .env
 
 import agent  # noqa: E402
 import assets  # noqa: E402
@@ -24,15 +28,10 @@ import calendars  # noqa: E402
 import concept  # noqa: E402
 import image_gen  # noqa: E402
 import llm  # noqa: E402
+import settings  # noqa: E402
 from context import (  # noqa: E402
     GUIDE_PATHS, add_rule, list_rules, placeholder_data_active, read_guide, remove_rule, update_rule, write_guide,
 )
-
-if not agent.mock_mode() and not llm.model_name():
-    raise RuntimeError(
-        "WUSHILAND_MODEL is not set. Set it to the OpenAI model name you want to use "
-        "(export WUSHILAND_MODEL=<model-name>), or start with WUSHILAND_MOCK=1 for canned demo output."
-    )
 
 app = FastAPI(title="Wushiland Static-Content Planner (POC)")
 app.add_middleware(
@@ -141,6 +140,8 @@ def health() -> dict:
         "status": "ok",
         "mock_mode": agent.mock_mode(),
         "placeholder_data_active": placeholder_data_active(),
+        "configured": agent.mock_mode() or bool(os.getenv("OPENAI_API_KEY") and llm.model_name()),
+        "can_quit": paths.FROZEN,
         "chat_model": llm.model_name(),
         "image_model": image_gen.image_model(),
     }
@@ -307,3 +308,68 @@ def guide_put(name: str, body: GuideEdit) -> dict:
         raise HTTPException(status_code=404, detail=f"No guide named '{name}'.")
     write_guide(name, body.text)
     return {"name": name, "text": body.text}
+
+
+# ---------- AI settings ----------
+
+KEY_PATTERN = r"^\S{20,300}$"
+MODEL_PATTERN = r"^[\w.:-]{1,100}$"
+
+
+class KeyCheck(BaseModel):
+    api_key: str | None = Field(default=None, pattern=KEY_PATTERN)
+
+
+class SettingsIn(KeyCheck):
+    chat_model: str = Field(pattern=MODEL_PATTERN)
+    image_model: str | None = Field(default=None, pattern=MODEL_PATTERN)
+    image_quality: Literal["low", "medium", "high", "auto"] = "low"
+
+
+@app.get("/api/settings")
+def settings_get() -> dict:
+    return settings.current()
+
+
+@app.post("/api/settings/models")
+def settings_models(body: KeyCheck) -> dict:
+    try:
+        return settings.models(body.api_key)
+    except llm.LLMError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+
+@app.put("/api/settings")
+def settings_put(body: SettingsIn) -> dict:
+    try:
+        return settings.save(body.api_key, body.chat_model, body.image_model, body.image_quality)
+    except llm.MissingAPIKey as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+
+class DemoMode(BaseModel):
+    on: bool
+
+
+@app.put("/api/settings/demo")
+def settings_demo(body: DemoMode) -> dict:
+    settings.set_demo(body.on)
+    return {"mock_mode": agent.mock_mode()}
+
+
+class QuitRequest(BaseModel):
+    confirm: Literal[True]
+
+
+@app.post("/api/quit")
+def quit_app(_: QuitRequest) -> dict:
+    """Packaged app only. On Mac there is no console window to close."""
+    if not paths.FROZEN:
+        raise HTTPException(status_code=404, detail="Only the packaged app can quit itself.")
+    threading.Timer(0.5, os._exit, args=(0,)).start()  # lets this reply reach the browser first
+    return {"quitting": True}
+
+
+# Last, so every /api route above wins. This is what lets one process serve the whole app.
+if paths.WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=paths.WEB_DIR, html=True), name="web")

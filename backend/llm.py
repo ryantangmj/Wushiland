@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 
-from openai import OpenAI, OpenAIError
+from openai import AuthenticationError, OpenAI, OpenAIError
 
 
 class LLMError(RuntimeError):
@@ -29,13 +29,34 @@ def model_name() -> str | None:
 def _get_client() -> OpenAI:
     global _client
     if not os.getenv("OPENAI_API_KEY"):
-        raise MissingAPIKey(
-            "OPENAI_API_KEY is not set. Export it in the backend's shell, "
-            "or start the backend with WUSHILAND_MOCK=1 for canned demo output."
-        )
+        raise MissingAPIKey("Add your OpenAI key in Brand tools > AI settings.")
     if _client is None:
         _client = OpenAI()  # reads OPENAI_API_KEY from the environment
     return _client
+
+
+def reset_client() -> None:
+    """Forget the client, so a newly saved key is used from the next request."""
+    global _client
+    _client = None
+
+
+_NOT_CHAT = ("audio", "realtime", "tts", "transcribe", "image", "search", "embedding", "instruct", "moderation")
+
+
+def is_chat_model(model: str) -> bool:
+    return model.startswith(("gpt-", "o1", "o3", "o4", "chatgpt-")) and not any(w in model for w in _NOT_CHAT)
+
+
+def list_models(api_key: str) -> list[str]:
+    """Model ids this key can use, newest first."""
+    try:
+        found = OpenAI(api_key=api_key, timeout=20, max_retries=0).models.list().data
+    except AuthenticationError:
+        raise LLMError("OpenAI didn't accept that key. Check you copied all of it.") from None
+    except OpenAIError as e:
+        raise LLMError(f"Couldn't reach OpenAI ({type(e).__name__}). Check your internet connection.") from None
+    return [m.id for m in sorted(found, key=lambda m: m.created, reverse=True)]
 
 
 def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
@@ -43,7 +64,7 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
     where arguments is the raw JSON string from the model."""
     model = model_name()
     if not model:
-        raise LLMError("WUSHILAND_MODEL is not set. Set it to the OpenAI model name to use.")
+        raise MissingAPIKey("Choose a writing model in Brand tools > AI settings.")
     kwargs: dict = {"model": model, "messages": messages}
     if tools:
         kwargs["tools"] = tools

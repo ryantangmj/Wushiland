@@ -19,10 +19,11 @@ import assets
 import image_gen
 import brand
 import llm
+import paths
 from context import DATA_DIR, get_day_context, today
 from offers import OFFER_WORDS, offer_by_id, offer_status
 
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "outputs" / "concepts"
+OUTPUT_DIR = paths.OUTPUT_DIR
 SIZES = {"portrait": "1024x1536", "landscape": "1536x1024", "square": "1024x1024"}
 FORMAT_WORDS = {"portrait": "portrait 9:16", "landscape": "landscape 16:9", "square": "square 1:1"}
 STYLE_SECTIONS = {  # visual_guide.md sections
@@ -289,7 +290,7 @@ def _mock_image(style: str, fmt: str, size: str, first_line: str, strings: list[
     d = ImageDraw.Draw(img)
     big, small = ImageFont.load_default(size=w // 12), ImageFont.load_default(size=w // 34)
     y = h // 4
-    for text, font in ((f"MOCK CONCEPT", big), (f"{style} / {fmt}", small), (first_line[:60], small), *[(f"{l.split(' (')[0]}: {t}"[:60], small) for l, t in strings or []]):
+    for text, font in (("DEMO CONCEPT", big), (f"{style} / {fmt}", small), (first_line[:60], small), *[(f"{l.split(' (')[0]}: {t}"[:60], small) for l, t in strings or []]):
         d.text((w // 14, y), text, font=font, fill=(60, 60, 50))
         y += font.size * 2
     return img
@@ -401,7 +402,7 @@ def make_concept(req: dict) -> dict:
     logo_path = _resolve_logo(req)
 
     if not agent.mock_mode() and not image_gen.image_model():
-        raise ConceptError(503, {"error": "image_model_not_configured", "message": "Set WUSHILAND_IMAGE_MODEL"})
+        raise ConceptError(503, {"error": "image_model_not_configured", "message": "Choose an image model in Brand tools > AI settings."})
 
     hot = get_day_context(day)["hot_drink_flag"]
     try:

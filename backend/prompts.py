@@ -166,7 +166,7 @@ BRAND GUIDE (DRAFT):
 # Canned answers for the demo. The trace is still produced by real context.py calls,
 # so the "How this was decided" panel shows genuine context cards in mock mode too.
 
-MOCK_NOTE = "\n\n---\n*Mock mode: canned example answer. Context cards in the panel below are real.*"
+MOCK_NOTE = "\n\n---\n*Demo mode: canned example answer. Context cards in the panel below are real.*"
 
 MOCK_ANSWERS: dict[str, str] = {
     "week_nov16": """WEEK OF Mon Nov 16, 2026  |  Mode: semester
@@ -294,7 +294,7 @@ For actual figures, the POS/Toast exports would need to be analyzed separately."
 - Any offer or price, if one exists""",
     "brand_check_generic": """**Brand check results** are in the panel below (rule-based checks against the DRAFT brand guide).
 
-In mock mode I can't generate a custom rewrite. Fix the flagged phrases, or run in live mode for an LLM rewrite.
+In demo mode I can't generate a custom rewrite. Fix the flagged phrases, or connect OpenAI for an AI rewrite.
 
 **HQ approval:**
 - Final caption after fixes""",
@@ -343,12 +343,54 @@ Here is an on-brand alternative that focuses on what makes us us:
 
 **HQ approval:**
 - Alternative caption""",
-    "fallback": """Mock mode is on, so I can only give canned demo answers. Try one of the starter prompts, for example:
+    "ideas": """**Five post ideas for next week**
+
+1. **Tea craft close-up:** a slow shot of tea being poured, because tradition is the heart of the brand.
+2. **Staff pick:** one team member shares their go-to order, which puts a friendly face on the shop.
+3. **Hot or iced poll:** a quick story poll that starts a conversation without any promotion.
+4. **Topping lineup:** a tidy flat lay of every topping, asking followers to build their perfect cup.
+5. **Study break:** a cozy table shot for students between classes.
+
+**Draft copy:** "Hot or iced today? Tell us your go-to order and we'll have it ready 🧋"
+**Why this works:** Short and friendly, and it invites a reply instead of selling.
+**Why (rules):** none
+**HQ approval:**
+- Caption wording
+- Any graphic""",
+    "events": """**Working with next week's events**
+
+The context cards in the panel below list what's on file for next week. Any event on those cards gets the same approach: complement it, don't compete with it [rule: event_tie_in].
+
+- **Before the event:** "Grab a drink on your way."
+- **After the event:** "Wind down with us afterwards."
+- **Nothing on file?** Import a city or campus calendar under Brand tools > Calendars.
+
+**Draft copy:** "Headed out this weekend? Stop by before you go, or come unwind with us after 🧋"
+**Why this works:** It treats the event as part of the customer's day, not as a rival.
+**Why (rules):** [rule: event_tie_in]
+**HQ approval:**
+- Caption wording""",
+    "culture": """**Celebrating culture and community**
+
+The team wants marketing to promote Asian culture and give back to Pittsburgh [rule: community_culture]. Some directions:
+
+- **Tea stories:** short posts on Taiwanese tea traditions and why they matter to the shop.
+- **Festival moments:** add cultural dates under Brand tools > Calendars, and the planner will suggest content for them.
+- **Local partners:** spotlight student cultural groups and community organizations nearby.
+- **Language corner:** a friendly weekly word, such as 珍珠 (boba pearls).
+
+**Draft copy:** "Today's word: 珍珠 (zhēnzhū), our chewy pearls. What should we teach you next? 🧋"
+**Why this works:** It shares culture in a warm, light way and invites people in.
+**Why (rules):** [rule: community_culture]
+**HQ approval:**
+- Caption wording
+- Any partner mentions""",
+    "fallback": """Demo mode is on, so I can only give canned example answers. Try one of the starter prompts, for example:
 - "Plan the week of Nov 16"
 - "Plan the week of Dec 8 - finals week"
 - "Winter break, students gone"
 - "Make a BOGO post"
 - "Check this draft: ..."
 
-Set `WUSHILAND_MOCK=0` with `OPENAI_API_KEY` and `WUSHILAND_MODEL` to use the live planner.""",
+To use the live planner, turn off demo mode in Brand tools > AI settings and add an OpenAI key.""",
 }

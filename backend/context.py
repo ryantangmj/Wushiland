@@ -11,14 +11,14 @@ import os
 import re
 from datetime import date, datetime, timedelta
 from functools import lru_cache
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 import offers
+import paths
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR = paths.DATA_DIR
 RULES_PATH = DATA_DIR / "rules.json"
 EVENTS_PATH = DATA_DIR / "events.csv"
 EVENT_COLUMNS = ["date", "name", "type", "cmu_event", "source", "school"]

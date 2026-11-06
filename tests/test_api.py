@@ -205,7 +205,7 @@ def test_concept_503_without_image_model(monkeypatch):
     monkeypatch.delenv("WUSHILAND_IMAGE_MODEL", raising=False)
     r = concept_post()
     assert r.status_code == 503
-    assert r.json() == {"error": "image_model_not_configured", "message": "Set WUSHILAND_IMAGE_MODEL"}
+    assert r.json() == {"error": "image_model_not_configured", "message": "Choose an image model in Brand tools > AI settings."}
 
 
 def test_concept_dirty_prompt_twice_is_422_and_skips_image_api(monkeypatch):
