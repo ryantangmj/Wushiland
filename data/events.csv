@@ -1,14 +1,14 @@
-date,name,type,cmu_event,source
-2026-11-03,"Election Day (CMU Democracy Day, no CMU classes)",holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs
-2026-11-26,Thanksgiving (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs
-2026-12-13,Pitt December Commencement,campus_event,false,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-01-18,MLK Day (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-03-12,Pitt Spring Holiday (university closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-04-15,CMU Spring Carnival,campus_event,true,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-04-16,CMU Spring Carnival,campus_event,true,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-04-17,CMU Spring Carnival,campus_event,true,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-05-02,Pitt Undergraduate Commencement,campus_event,false,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-05-16,CMU Commencement,campus_event,true,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-05-31,Memorial Day (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-06-18,Juneteenth observed (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs
-2027-07-05,Independence Day observed (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs
+date,name,type,cmu_event,source,school
+2026-11-03,"Election Day (CMU Democracy Day, no CMU classes)",holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs,
+2026-11-26,Thanksgiving (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs,
+2026-12-13,Pitt December Commencement,campus_event,false,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-01-18,MLK Day (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-03-12,Pitt Spring Holiday (university closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-04-15,CMU Spring Carnival,campus_event,true,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-04-16,CMU Spring Carnival,campus_event,true,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-04-17,CMU Spring Carnival,campus_event,true,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-05-02,Pitt Undergraduate Commencement,campus_event,false,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-05-16,CMU Commencement,campus_event,true,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-05-31,Memorial Day (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-06-18,Juneteenth observed (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs,
+2027-07-05,Independence Day observed (universities closed),holiday,false,official CMU/Pitt 2026-27 academic calendar PDFs,

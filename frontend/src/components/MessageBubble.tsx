@@ -1,3 +1,4 @@
+import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { DisplayMessage } from "../api";
@@ -19,10 +20,24 @@ function draftCopy(answer: string): string {
   return (next ? rest.slice(0, next.index) : rest).trim();
 }
 
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  async function copy() {
+    await navigator.clipboard.writeText(text);
+    setDone(true);
+    window.setTimeout(() => setDone(false), 1500);
+  }
+  return (
+    <button type="button" onClick={copy} className="rounded-lg border border-boba-300 px-3 py-1 text-sm font-medium text-boba-700 hover:bg-boba-50">
+      {done ? "Copied" : label}
+    </button>
+  );
+}
+
 export default function MessageBubble({ message, conceptBusy, setConceptBusy }: Props) {
   if (message.role === "user") {
     return (
-      <div className="max-w-[80%] self-end whitespace-pre-wrap rounded-2xl bg-boba-600 px-4 py-3 text-white">
+      <div className="max-w-[80%] self-end whitespace-pre-wrap rounded-2xl bg-boba-600 px-4 py-3 text-black">
         {message.content}
       </div>
     );
@@ -39,6 +54,10 @@ export default function MessageBubble({ message, conceptBusy, setConceptBusy }: 
     <div className="w-full self-start rounded-2xl bg-white px-5 py-4 shadow-sm">
       <div className="answer">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {draft && <CopyButton text={draft} label="Copy draft" />}
+        <CopyButton text={message.content} label="Copy all" />
       </div>
       {draft && <ConceptForm draft={draft} busy={conceptBusy} setBusy={setConceptBusy} />}
       <DecisionPanel trace={message.trace ?? []} />

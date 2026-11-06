@@ -5,29 +5,33 @@ Run from this folder:  uvicorn main:app --reload
 
 from __future__ import annotations
 
+import os
+import threading
 from datetime import date
-from pathlib import Path
 from typing import Any, Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-load_dotenv(Path(__file__).resolve().parent / ".env")  # real environment variables win over .env
+import paths  # noqa: E402
+
+load_dotenv(paths.ENV_PATH)  # real environment variables win over .env
 
 import agent  # noqa: E402
+import assets  # noqa: E402
+import calendars  # noqa: E402
 import concept  # noqa: E402
+import image_gen  # noqa: E402
 import llm  # noqa: E402
-from context import add_rule, list_rules, placeholder_data_active, remove_rule, update_rule  # noqa: E402
-
-if not agent.mock_mode() and not llm.model_name():
-    raise RuntimeError(
-        "WUSHILAND_MODEL is not set. Set it to the OpenAI model name you want to use "
-        "(export WUSHILAND_MODEL=<model-name>), or start with WUSHILAND_MOCK=1 for canned demo output."
-    )
+import settings  # noqa: E402
+from context import (  # noqa: E402
+    GUIDE_PATHS, add_rule, list_rules, placeholder_data_active, read_guide, remove_rule, update_rule, write_guide,
+)
 
 app = FastAPI(title="Wushiland Static-Content Planner (POC)")
 app.add_middleware(
@@ -95,24 +99,26 @@ def rules() -> dict:
 class RuleIn(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9_]{2,40}$")
     description: str = Field(min_length=1, max_length=500)
+    level: Literal["must", "guideline"] = "guideline"
 
 
 @app.post("/api/rules", status_code=201)
 def create_rule(rule: RuleIn) -> dict:
     try:
-        return add_rule(rule.id, rule.description)
+        return add_rule(rule.id, rule.description, rule.level)
     except ValueError as e:
         raise HTTPException(status_code=409 if "already exists" in str(e) else 400, detail=str(e)) from None
 
 
 class RuleEdit(BaseModel):
     description: str = Field(min_length=1, max_length=500)
+    level: Literal["must", "guideline"] | None = None
 
 
 @app.put("/api/rules/{rule_id}")
 def edit_rule(rule_id: str, body: RuleEdit) -> dict:
     try:
-        return update_rule(rule_id, body.description)
+        return update_rule(rule_id, body.description, body.level)
     except KeyError:
         raise HTTPException(status_code=404, detail=f"No rule with id '{rule_id}'.") from None
     except ValueError as e:
@@ -134,6 +140,10 @@ def health() -> dict:
         "status": "ok",
         "mock_mode": agent.mock_mode(),
         "placeholder_data_active": placeholder_data_active(),
+        "configured": agent.mock_mode() or bool(os.getenv("OPENAI_API_KEY") and llm.model_name()),
+        "can_quit": paths.FROZEN,
+        "chat_model": llm.model_name(),
+        "image_model": image_gen.image_model(),
     }
 
 
@@ -145,13 +155,15 @@ class TextBlock(BaseModel):
 class ConceptRequest(BaseModel):
     post_idea: str = Field(min_length=1, max_length=500)
     caption: str | None = Field(default=None, max_length=4000)
-    style: Literal["hq_zen", "local_bold", "dark_premium"] = "hq_zen"
+    style: Literal["hq_zen", "local_bold", "dark_premium", "bright_studio", "campus_pitt", "campus_cmu"] = "hq_zen"
     format: Literal["portrait", "landscape", "square"] = "portrait"
     text_blocks: list[TextBlock] = Field(default_factory=list, max_length=5)
     offer_id: str | None = None
     offer_text: str | None = Field(default=None, max_length=200)
     offer_start: date | None = None
     offer_end: date | None = None
+    logo: str | None = None
+    logo_position: Literal["top_left", "top_right", "bottom_left", "bottom_right", "bottom_center"] = "top_right"
 
     @field_validator("post_idea")
     @classmethod
@@ -194,3 +206,170 @@ def offers_for_concepts() -> dict:
 
     found = get_offers(today())
     return {"today": today().isoformat(), "offers": found["active"] + found["upcoming"]}
+
+
+# ---------- brand assets (local files in data/assets/) ----------
+
+@app.get("/api/assets")
+def assets_list() -> dict:
+    return assets.list_assets()
+
+
+@app.post("/api/assets/{kind}", status_code=201)
+async def asset_upload(kind: str, file: UploadFile = File(...)) -> dict:
+    try:
+        return assets.save_asset(kind, file.filename or "asset", await file.read())
+    except assets.AssetError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+
+@app.get("/api/assets/{kind}/{name}")
+def asset_file(kind: str, name: str) -> FileResponse:
+    try:
+        return FileResponse(assets.asset_path(kind, name))
+    except (KeyError, assets.AssetError):
+        raise HTTPException(status_code=404, detail=f"No asset named '{name}'.") from None
+
+
+@app.delete("/api/assets/{kind}/{name}")
+def asset_delete(kind: str, name: str) -> dict:
+    try:
+        assets.delete_asset(kind, name)
+    except (KeyError, assets.AssetError):
+        raise HTTPException(status_code=404, detail=f"No asset named '{name}'.") from None
+    return {"removed": name}
+
+
+# ---------- calendars ----------
+
+class CalendarEntry(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    start: date
+    end: date
+    type: Literal[calendars.TYPES]  # type: ignore[valid-type]
+    school: Literal[calendars.SCHOOLS] = "both"  # type: ignore[valid-type]
+
+
+class CalendarSave(BaseModel):
+    entries: list[CalendarEntry] = Field(min_length=1)
+    source: str = Field(default="Added by hand", max_length=120)
+
+
+@app.post("/api/calendar/preview")
+async def calendar_preview(file: UploadFile | None = File(default=None), text: str | None = Form(default=None)) -> dict:
+    """Read a calendar without saving anything, so a person can review the entries first."""
+    try:
+        if file is not None:
+            entries, warnings = calendars.read_upload(file.filename or "", await file.read())
+        else:
+            entries, warnings = calendars.read_text(text or "")
+    except calendars.CalendarError as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from None
+    return {"entries": entries, "warnings": warnings}
+
+
+@app.post("/api/calendar/entries", status_code=201)
+def calendar_save(body: CalendarSave) -> dict:
+    try:
+        return calendars.save_entries([e.model_dump(mode="json") for e in body.entries], body.source)
+    except calendars.CalendarError as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from None
+
+
+@app.get("/api/calendar/sources")
+def calendar_sources() -> dict:
+    return {"sources": calendars.list_sources()}
+
+
+@app.delete("/api/calendar/sources")
+def calendar_remove(source: str) -> dict:
+    try:
+        return {"removed_days": calendars.remove_source(source)}
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"No calendar named '{source}'.") from None
+
+
+# ---------- editable guides ----------
+
+class GuideEdit(BaseModel):
+    text: str = Field(min_length=1, max_length=50000)
+
+
+@app.get("/api/guides/{name}")
+def guide_get(name: str) -> dict:
+    if name not in GUIDE_PATHS:
+        raise HTTPException(status_code=404, detail=f"No guide named '{name}'.")
+    return {"name": name, "text": read_guide(name)}
+
+
+@app.put("/api/guides/{name}")
+def guide_put(name: str, body: GuideEdit) -> dict:
+    if name not in GUIDE_PATHS:
+        raise HTTPException(status_code=404, detail=f"No guide named '{name}'.")
+    write_guide(name, body.text)
+    return {"name": name, "text": body.text}
+
+
+# ---------- AI settings ----------
+
+KEY_PATTERN = r"^\S{20,300}$"
+MODEL_PATTERN = r"^[\w.:-]{1,100}$"
+
+
+class KeyCheck(BaseModel):
+    api_key: str | None = Field(default=None, pattern=KEY_PATTERN)
+
+
+class SettingsIn(KeyCheck):
+    chat_model: str = Field(pattern=MODEL_PATTERN)
+    image_model: str | None = Field(default=None, pattern=MODEL_PATTERN)
+    image_quality: Literal["low", "medium", "high", "auto"] = "low"
+
+
+@app.get("/api/settings")
+def settings_get() -> dict:
+    return settings.current()
+
+
+@app.post("/api/settings/models")
+def settings_models(body: KeyCheck) -> dict:
+    try:
+        return settings.models(body.api_key)
+    except llm.LLMError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+
+@app.put("/api/settings")
+def settings_put(body: SettingsIn) -> dict:
+    try:
+        return settings.save(body.api_key, body.chat_model, body.image_model, body.image_quality)
+    except llm.MissingAPIKey as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+
+
+class DemoMode(BaseModel):
+    on: bool
+
+
+@app.put("/api/settings/demo")
+def settings_demo(body: DemoMode) -> dict:
+    settings.set_demo(body.on)
+    return {"mock_mode": agent.mock_mode()}
+
+
+class QuitRequest(BaseModel):
+    confirm: Literal[True]
+
+
+@app.post("/api/quit")
+def quit_app(_: QuitRequest) -> dict:
+    """Packaged app only. On Mac there is no console window to close."""
+    if not paths.FROZEN:
+        raise HTTPException(status_code=404, detail="Only the packaged app can quit itself.")
+    threading.Timer(0.5, os._exit, args=(0,)).start()  # lets this reply reach the browser first
+    return {"quitting": True}
+
+
+# Last, so every /api route above wins. This is what lets one process serve the whole app.
+if paths.WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=paths.WEB_DIR, html=True), name="web")

@@ -20,11 +20,13 @@ def ask(text: str) -> dict:
 
 def test_health():
     body = client.get("/api/health").json()
-    assert body == {"status": "ok", "mock_mode": True, "placeholder_data_active": False}
+    assert {k: body[k] for k in ("status", "mock_mode", "placeholder_data_active")} == {
+        "status": "ok", "mock_mode": True, "placeholder_data_active": False}
+    assert "chat_model" in body and "image_model" in body
 
 
 def test_rules():
-    assert len(client.get("/api/rules").json()["rules"]) == 12
+    assert len(client.get("/api/rules").json()["rules"]) == 16
 
 
 def test_week_plan_has_trace_and_citations():
@@ -203,7 +205,7 @@ def test_concept_503_without_image_model(monkeypatch):
     monkeypatch.delenv("WUSHILAND_IMAGE_MODEL", raising=False)
     r = concept_post()
     assert r.status_code == 503
-    assert r.json() == {"error": "image_model_not_configured", "message": "Set WUSHILAND_IMAGE_MODEL"}
+    assert r.json() == {"error": "image_model_not_configured", "message": "Choose an image model in Brand tools > AI settings."}
 
 
 def test_concept_dirty_prompt_twice_is_422_and_skips_image_api(monkeypatch):
@@ -267,7 +269,7 @@ def test_add_and_remove_rule_roundtrip():
     ids = [x["id"] for x in client.get("/api/rules").json()["rules"]]
     assert "no_emoji_walls" in ids
     import agent
-    assert "no_emoji_walls: Never use more than two emoji. [added by the team]" in agent.build_system_prompt()
+    assert "no_emoji_walls (guideline): Never use more than two emoji. [added by the team]" in agent.build_system_prompt()
     assert client.delete("/api/rules/no_emoji_walls").json() == {"removed": "no_emoji_walls"}
     assert "no_emoji_walls" not in [x["id"] for x in client.get("/api/rules").json()["rules"]]
 
@@ -298,14 +300,15 @@ def test_edit_rule_changes_description_only():
     assert r.status_code == 200 and r.json()["id"] == "event_dip" and "added" not in r.json()
     rules = {x["id"]: x for x in client.get("/api/rules").json()["rules"]}
     assert rules["event_dip"]["description"].endswith("(edited).")
-    assert len(rules) == 12
+    assert len(rules) == 16
     assert client.put("/api/rules/event_dip", json={"description": ""}).status_code == 422
     assert client.put("/api/rules/nope", json={"description": "x"}).status_code == 404
 
 
 # ---------- editable text blocks ----------
 
-def test_concept_blocks_are_rendered_in_hierarchy_with_offer_lines_last():
+def test_concept_blocks_are_rendered_in_hierarchy_with_offer_lines_last(monkeypatch):
+    monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
     body = concept_post(text_blocks=[
         {"label": "Headline", "text": "Warm up with us"},
         {"label": "Subheading", "text": "Tea first, every cup"},

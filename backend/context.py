@@ -11,15 +11,19 @@ import os
 import re
 from datetime import date, datetime, timedelta
 from functools import lru_cache
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 import offers
+import paths
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR = paths.DATA_DIR
 RULES_PATH = DATA_DIR / "rules.json"
+EVENTS_PATH = DATA_DIR / "events.csv"
+EVENT_COLUMNS = ["date", "name", "type", "cmu_event", "source", "school"]
+GUIDE_PATHS = {"brand_guide": DATA_DIR / "brand_guide.md", "visual_guide": DATA_DIR / "visual_guide.md"}
+SCHOOL_STATUS_TYPES = {"school_semester": "semester", "school_break": "break", "school_finals": "finals"}
 RULE_ID_PATTERN = re.compile(r"^[a-z0-9_]{2,40}$")
 PLACEHOLDER_MARK = "PLACEHOLDER"
 MATCHA_RELAUNCH_DATE = date(2026, 10, 30)  # rule: matcha_relaunch
@@ -59,7 +63,7 @@ def _save_rules(data: dict) -> None:
     load_rules.cache_clear()
 
 
-def add_rule(rule_id: str, description: str) -> dict:
+def add_rule(rule_id: str, description: str, level: str = "guideline") -> dict:
     """Add a rule. Raises ValueError for a bad or duplicate id or an empty description."""
     if not RULE_ID_PATTERN.match(rule_id):
         raise ValueError("Rule id must be 2-40 characters: lowercase letters, digits and underscores.")
@@ -68,14 +72,14 @@ def add_rule(rule_id: str, description: str) -> dict:
     data = json.loads(json.dumps(load_rules()))
     if any(r["id"] == rule_id for r in data["rules"]):
         raise ValueError(f"A rule with id '{rule_id}' already exists.")
-    rule = {"id": rule_id, "description": description.strip(), "added": True}
+    rule = {"id": rule_id, "description": description.strip(), "added": True, "level": level}
     data["rules"].append(rule)
     _save_rules(data)
     return rule
 
 
-def update_rule(rule_id: str, description: str) -> dict:
-    """Change a rule's description (its id stays). Raises KeyError if missing, ValueError if empty."""
+def update_rule(rule_id: str, description: str, level: str | None = None) -> dict:
+    """Change a rule's description or level (its id stays). Raises KeyError if missing, ValueError if empty."""
     if not description.strip():
         raise ValueError("Rule description must not be empty.")
     data = json.loads(json.dumps(load_rules()))
@@ -83,6 +87,8 @@ def update_rule(rule_id: str, description: str) -> dict:
     if rule is None:
         raise KeyError(rule_id)
     rule["description"] = description.strip()
+    if level:
+        rule["level"] = level
     _save_rules(data)
     return rule
 
@@ -105,7 +111,7 @@ def _calendar() -> pd.DataFrame:
 
 @lru_cache
 def _events() -> pd.DataFrame:
-    df = pd.read_csv(DATA_DIR / "events.csv", dtype=str).fillna("")
+    df = pd.read_csv(EVENTS_PATH, dtype=str).fillna("")
     df["cmu_event"] = df["cmu_event"].str.strip().str.lower() == "true"
     return df
 
@@ -115,6 +121,17 @@ def placeholder_data_active() -> bool:
     cal = _calendar()["notes"].str.contains(PLACEHOLDER_MARK).any()
     ev = _events()["name"].str.contains(PLACEHOLDER_MARK).any()
     return bool(cal or ev)
+
+
+def read_guide(name: str) -> str:
+    return GUIDE_PATHS[name].read_text(encoding="utf-8")
+
+
+def write_guide(name: str, text: str) -> None:
+    path = GUIDE_PATHS[name]
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
 
 
 def list_rules() -> dict:
@@ -201,15 +218,23 @@ def get_day_context(value: date | datetime | str, today: date | None = None) -> 
         data_notes.append("No calendar data for this date; school status is unknown")
 
     ev = _events()
+    day_rows = ev[ev["date"] == key]
+    for _, r in day_rows[day_rows["type"].isin(SCHOOL_STATUS_TYPES)].iterrows():
+        # An imported school calendar wins over calendar.csv, so a new year needs no file editing.
+        status = SCHOOL_STATUS_TYPES[r["type"]]
+        cmu = status if r["school"] in ("cmu", "both", "") else cmu
+        pitt = status if r["school"] in ("pitt", "both", "") else pitt
+        data_notes.append(f"{r['name']} ({r['source']})")
     day_events = [
         {"name": r["name"], "type": r["type"], "cmu_event": bool(r["cmu_event"])}
-        for _, r in ev[ev["date"] == key].iterrows()
+        for _, r in day_rows[~day_rows["type"].isin(SCHOOL_STATUS_TYPES)].iterrows()
     ]
     placeholder = placeholder or any(PLACEHOLDER_MARK in e["name"] for e in day_events)
 
     hot = _hot_drink(d)
     weather = _weather_class(d)
-    dip = bool(day_events)
+    dip = any(e["type"] != "culture" for e in day_events)  # a cultural date is a chance to celebrate, not a dip
+    culture = any(e["type"] == "culture" for e in day_events)
     catering = any(e["cmu_event"] for e in day_events)
 
     rules: list[str] = []
@@ -220,7 +245,9 @@ def get_day_context(value: date | datetime | str, today: date | None = None) -> 
     elif weather == "temperate":
         rules.append("weather_temperate")
     if dip:
-        rules.append("event_dip")
+        rules.extend(["event_dip", "event_tie_in"])
+    if culture:
+        rules.append("community_culture")
     if catering:
         rules.append("catering_cmu_events")
     if "break" in (cmu, pitt):

@@ -35,7 +35,7 @@ export default function Chat({ messages, loading, onSend }: Props) {
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-6 py-4">
+      <div className="relative flex-1 overflow-y-auto px-4 py-4 sm:px-6">
         {messages.length === 0 && (
           <div className="mx-auto mt-10 max-w-2xl text-center text-boba-900">
             <p className="text-2xl font-semibold">What should we post this week?</p>
@@ -71,7 +71,7 @@ export default function Chat({ messages, loading, onSend }: Props) {
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="rounded-lg bg-boba-600 px-5 font-medium text-white hover:bg-boba-700 disabled:opacity-40"
+              className="rounded-lg bg-boba-600 px-5 font-medium text-black hover:bg-boba-500 disabled:opacity-40"
             >
               Send
             </button>

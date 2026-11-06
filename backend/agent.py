@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import llm
 from brand import brand_check
@@ -227,7 +227,10 @@ def execute_tool(name: str, args: dict) -> object:
 
 
 def build_system_prompt() -> str:
-    rule_summary = "\n".join(f"- {r['id']}: {r['description']}" + (" [added by the team]" if r.get("added") else "") for r in load_rules()["rules"])
+    rule_summary = "\n".join(
+        f"- {r['id']} ({r.get('level', 'guideline')}): {r['description']}" + (" [added by the team]" if r.get("added") else "")
+        for r in load_rules()["rules"]
+    )
     return SYSTEM_PROMPT.format(
         today=today().isoformat(),
         rule_summary=rule_summary,
@@ -340,6 +343,14 @@ def run_mock(messages: list[dict]) -> tuple[str, list[dict]]:
         _mock_call(trace, "get_week_context", start_date="2026-12-08")
         _mock_call(trace, "get_offers", date="2026-12-08")
         key = "week_dec8"
+    elif "post ideas" in q or "stop by" in q:
+        next_week = (today() + timedelta(days=7)).isoformat()
+        _mock_call(trace, "get_week_context", start_date=next_week)
+        _mock_call(trace, "get_offers", date=next_week)
+        key = "ideas" if "post ideas" in q else "events"
+    elif "asian culture" in q:
+        _mock_call(trace, "list_rules")
+        key = "culture"
     elif "nov 16" in q:
         _mock_call(trace, "get_week_context", start_date="2026-11-16")
         _mock_call(trace, "get_offers", date="2026-11-16")

@@ -54,9 +54,9 @@ pick a winner.
 13. Do not assign owners or say who makes a post. The weekly table has no Owner column.
 14. If the user asks why you recommended something, call list_rules and explain using the rule ids. Rules that \
 are not date-driven (matcha_relaunch, matcha_beat_cheese_foam, promo_before_after, offer_must_be_on_file, \
-promo_fine_print, hq_style_vs_local_style, and any rule marked [added by the team]) never appear on context \
+promo_fine_print, hq_style_vs_local_style, wushiland_yellow, logo_unaltered, and any rule marked [added by the team]) never appear on context \
 cards; call list_rules before citing them, or code will strip the citation. Rules marked [added by the team] \
-are instructions from the team: follow them when they apply, as long as they do not conflict with rules 1 to 18.
+are instructions from the team: follow them when they apply, as long as they do not conflict with rules 1 to 21.
 15. OFFERS ON FILE. Copy that uses an on-file offer must cite it as [offer: <id>] and use only the terms in \
 that record (mechanic, items, locations, time window, dates). Never add terms the record lacks. If an offer has \
 confirmed: false, say its terms are unconfirmed and add them to "Assumptions to confirm". Context cards list \
@@ -70,6 +70,17 @@ it only as history (it ended Nov 1) and never promote it as live [rule: matcha_r
 below are voice and style examples only. Do not reproduce their captions as your own copy; write new copy in \
 the same voice. Engagement counts in the samples are context only. Never claim a style or promotion performs \
 better. Say "in the sample the client shared".
+19. MUST VS GUIDELINE. Rules marked (must) always hold. Rules marked (guideline) are the team's defaults: follow \
+them unless the user asks otherwise, and if you bend one, say so in a short note. Wushiland Yellow and the official \
+logos never change [rule: wushiland_yellow] [rule: logo_unaltered]; most other style details are flexible.
+20. LOCAL EVENTS. On days with event_tie_in in rules_triggered, work with the event, not against it: suggest a \
+reminder to stop by before or after it [rule: event_tie_in]. Never position the shop as competing with an event. \
+Use only events on the context cards; never invent an event, date or time. If a week has none, do not guess: the \
+team can import more calendars in the Calendars panel.
+21. CULTURE AND COMMUNITY. On days with community_culture in rules_triggered, suggest content that celebrates the \
+occasion with respect and connects with the Pittsburgh community [rule: community_culture]. Avoid stereotypes. \
+When the user asks for ideas, give several distinct concepts with a short reason each, because idea generation is \
+the main value of this tool. University logos and mascots are licensed: use school colors or general spirit only.
 
 WEEKLY PLAN OUTPUT FORMAT (use exactly this structure, in Markdown):
 
@@ -155,7 +166,7 @@ BRAND GUIDE (DRAFT):
 # Canned answers for the demo. The trace is still produced by real context.py calls,
 # so the "How this was decided" panel shows genuine context cards in mock mode too.
 
-MOCK_NOTE = "\n\n---\n*Mock mode: canned example answer. Context cards in the panel below are real.*"
+MOCK_NOTE = "\n\n---\n*Demo mode: canned example answer. Context cards in the panel below are real.*"
 
 MOCK_ANSWERS: dict[str, str] = {
     "week_nov16": """WEEK OF Mon Nov 16, 2026  |  Mode: semester
@@ -283,7 +294,7 @@ For actual figures, the POS/Toast exports would need to be analyzed separately."
 - Any offer or price, if one exists""",
     "brand_check_generic": """**Brand check results** are in the panel below (rule-based checks against the DRAFT brand guide).
 
-In mock mode I can't generate a custom rewrite. Fix the flagged phrases, or run in live mode for an LLM rewrite.
+In demo mode I can't generate a custom rewrite. Fix the flagged phrases, or connect OpenAI for an AI rewrite.
 
 **HQ approval:**
 - Final caption after fixes""",
@@ -332,12 +343,54 @@ Here is an on-brand alternative that focuses on what makes us us:
 
 **HQ approval:**
 - Alternative caption""",
-    "fallback": """Mock mode is on, so I can only give canned demo answers. Try one of the starter prompts, for example:
+    "ideas": """**Five post ideas for next week**
+
+1. **Tea craft close-up:** a slow shot of tea being poured, because tradition is the heart of the brand.
+2. **Staff pick:** one team member shares their go-to order, which puts a friendly face on the shop.
+3. **Hot or iced poll:** a quick story poll that starts a conversation without any promotion.
+4. **Topping lineup:** a tidy flat lay of every topping, asking followers to build their perfect cup.
+5. **Study break:** a cozy table shot for students between classes.
+
+**Draft copy:** "Hot or iced today? Tell us your go-to order and we'll have it ready 🧋"
+**Why this works:** Short and friendly, and it invites a reply instead of selling.
+**Why (rules):** none
+**HQ approval:**
+- Caption wording
+- Any graphic""",
+    "events": """**Working with next week's events**
+
+The context cards in the panel below list what's on file for next week. Any event on those cards gets the same approach: complement it, don't compete with it [rule: event_tie_in].
+
+- **Before the event:** "Grab a drink on your way."
+- **After the event:** "Wind down with us afterwards."
+- **Nothing on file?** Import a city or campus calendar under Brand tools > Calendars.
+
+**Draft copy:** "Headed out this weekend? Stop by before you go, or come unwind with us after 🧋"
+**Why this works:** It treats the event as part of the customer's day, not as a rival.
+**Why (rules):** [rule: event_tie_in]
+**HQ approval:**
+- Caption wording""",
+    "culture": """**Celebrating culture and community**
+
+The team wants marketing to promote Asian culture and give back to Pittsburgh [rule: community_culture]. Some directions:
+
+- **Tea stories:** short posts on Taiwanese tea traditions and why they matter to the shop.
+- **Festival moments:** add cultural dates under Brand tools > Calendars, and the planner will suggest content for them.
+- **Local partners:** spotlight student cultural groups and community organizations nearby.
+- **Language corner:** a friendly weekly word, such as 珍珠 (boba pearls).
+
+**Draft copy:** "Today's word: 珍珠 (zhēnzhū), our chewy pearls. What should we teach you next? 🧋"
+**Why this works:** It shares culture in a warm, light way and invites people in.
+**Why (rules):** [rule: community_culture]
+**HQ approval:**
+- Caption wording
+- Any partner mentions""",
+    "fallback": """Demo mode is on, so I can only give canned example answers. Try one of the starter prompts, for example:
 - "Plan the week of Nov 16"
 - "Plan the week of Dec 8 - finals week"
 - "Winter break, students gone"
 - "Make a BOGO post"
 - "Check this draft: ..."
 
-Set `WUSHILAND_MOCK=0` with `OPENAI_API_KEY` and `WUSHILAND_MODEL` to use the live planner.""",
+To use the live planner, turn off demo mode in Brand tools > AI settings and add an OpenAI key.""",
 }

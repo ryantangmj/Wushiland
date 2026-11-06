@@ -20,7 +20,9 @@ Purpose: describe how Wushiland graphics look so the tool can write image prompt
 - **Logo:** black engraved line art of a flying fish carrying a boba cup, with the wordmark "WUSHILAND BOBA" beneath (the "O" in BOBA is a boba pearl). Placement on HQ graphics: top-right corner or bottom-center. Printed in black on the cups. On Instagram the avatar is the same logo on a yellow circle.
 - **Divider:** thin horizontal line with a small four-point star in the middle (HQ style).
 - **Japanese tagline:** small, light type above the headline on the HQ matcha set.
-- **Signature color:** yellow (Instagram avatar, local promo posts).
+- **Signature color:** Wushiland Yellow, Pantone 102c, #FCE300 (official, must stay consistent). Wushiland Black is #000000. Tints of each at 80/60/40/20% are approved.
+- **Pearl icon:** a hand-drawn ring around a glossy boba pearl, also used as the O in BOBA.
+- **Logo rules:** never twist, rotate, recolor, stretch or add a shadow, and keep it visible. Approved versions: black on white, yellow or wood; white with a yellow pearl on dark. Code places the real logo file after the image is made, so the model must only leave the space empty.
 
 ## 3. Style A: HQ "zen minimal" (Matcha Series relaunch, Oct 2026)
 
@@ -83,3 +85,19 @@ Constraints: no text, no letters, no numbers, no logos, no people, no hands, no 
 ```
 
 Seasonal hook: only when the context card says hot-drink season (mid-Nov to end of Feb), show warm drinks with a hint of steam and cozy light, in the same palette.
+
+## 9. Style D: bright product photo (client photography, 2026)
+
+Reference files: data/assets/photos/
+
+- **Background:** one simple set per shoot: sky and hanging white linen, soft pastel corner, warm plain wall.
+- **Drinks:** three or four cups in a row at slightly different depths, with bright, clean color.
+- **Props:** the drink's own ingredients, such as cut citrus, cones, brown sugar or tea leaves.
+- **Light:** soft natural daylight with long gentle shadows.
+- **Mood:** fresh, cheerful, product first.
+
+## 10. Style E: campus spirit (optional, for CMU and Pitt moments)
+
+- **Colors only.** Pitt: royal blue and gold. CMU: deep red, iron gray and a plaid tartan pattern.
+- **Never** use university logos, mascots, seals or wordmarks. They are licensed and need the school's permission.
+- **Mood:** proud, game-day energy, with drinks as the hero.

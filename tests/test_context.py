@@ -100,4 +100,5 @@ def test_list_rules_has_all_ids():
     assert ids == {"event_dip", "hot_drink_season", "weather_winter", "weather_temperate",
                    "catering_cmu_events", "offseason_gap", "matcha_relaunch",
                    "matcha_beat_cheese_foam", "promo_before_after", "offer_must_be_on_file",
-                   "promo_fine_print", "hq_style_vs_local_style"}
+                   "promo_fine_print", "hq_style_vs_local_style", "wushiland_yellow",
+                   "logo_unaltered", "event_tie_in", "community_culture"}

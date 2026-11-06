@@ -90,6 +90,21 @@
       "source": "Inferred from the middle date of the client's Taro BOGO sales list (Apr 3 - May 1, 2026); no graphic seen",
       "confirmed": false,
       "notes": "Date is inferred. Confirm with the client."
+    },
+    {
+      "id": "keychain_10_off_2027_02",
+      "name": "Wushiland keychain: 10% off drinks",
+      "type": "percent_off",
+      "start": "2026-11-04",
+      "end": "2027-02-28",
+      "items": "entire drink order",
+      "mechanic": "Flash your Wushiland Boba keychain and get 10% off your entire drink order",
+      "locations": "not stated on the graphic",
+      "time_window": null,
+      "fine_print": [],
+      "source": "Client keychain graphic, received Nov 4, 2026",
+      "confirmed": false,
+      "notes": "The graphic says 'Valid now through February 28, 2027' with no start date, so start is the day the graphic was received. HQ must confirm the start date, locations and any fine print."
     }
   ]
 }

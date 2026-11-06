@@ -22,7 +22,7 @@ def test_launch_voucher_active_on_oct_31(monkeypatch):
 def test_nothing_active_on_nov_2_and_launch_offer_is_recent_past(monkeypatch):
     monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
     found = get_offers(today())
-    assert found["active"] == [] and found["upcoming"] == []
+    assert found["active"] == [] and ids(found["upcoming"]) == ["keychain_10_off_2027_02"]
     assert "matcha_launch_voucher" in ids(found["recent_past"])
 
 
@@ -36,6 +36,6 @@ def test_offer_ending_day_before_is_not_active():
 
 def test_upcoming_and_old_history():
     found = get_offers("2026-10-29")
-    assert ids(found["upcoming"]) == ["matcha_launch_voucher"]
-    far = get_offers("2027-12-01")  # more than 365 days after every offer ended
+    assert ids(found["upcoming"]) == ["matcha_launch_voucher", "keychain_10_off_2027_02"]
+    far = get_offers("2028-03-01")  # more than 365 days after every offer ended
     assert far["recent_past"] == [] and far["active"] == []

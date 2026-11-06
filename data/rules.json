@@ -2,51 +2,83 @@
   "rules": [
     {
       "id": "event_dip",
-      "description": "On days with a big nearby event (sporting events, street fairs, off-campus events such as the Greek Food Festival), sales dip roughly 20-33% from normal. This is a client rule of thumb, not a model output."
+      "description": "On days with a big nearby event (sporting events, street fairs, off-campus events such as the Greek Food Festival), sales dip roughly 20-33% from normal. This is a client rule of thumb, not a model output.",
+      "level": "guideline"
     },
     {
       "id": "hot_drink_season",
-      "description": "Hot drink sales rise sharply and stay high from mid-November (Nov 15) through the end of February. Content in this window should feature hot drinks."
+      "description": "Hot drink sales rise sharply and stay high from mid-November (Nov 15) through the end of February. Content in this window should feature hot drinks.",
+      "level": "guideline"
     },
     {
       "id": "weather_winter",
-      "description": "Reference point for a typical winter-weather day: Mar 6, 2026. This date is only a reference point."
+      "description": "Reference point for a typical winter-weather day: Mar 6, 2026. This date is only a reference point.",
+      "level": "guideline"
     },
     {
       "id": "weather_temperate",
-      "description": "Reference point for a typical temperate spring/fall day: Apr 10, 2026."
+      "description": "Reference point for a typical temperate spring/fall day: Apr 10, 2026.",
+      "level": "guideline"
     },
     {
       "id": "catering_cmu_events",
-      "description": "CMU events raise the chance of catering partnerships. When a day is flagged as a CMU event, suggest a catering outreach draft."
+      "description": "CMU events raise the chance of catering partnerships. When a day is flagged as a CMU event, suggest a catering outreach draft.",
+      "level": "guideline"
     },
     {
       "id": "offseason_gap",
-      "description": "Students leave for about 2-3 weeks each winter and summer break, causing the steepest revenue drop. Break-week content should target non-student customers (nearby residents, hospital staff, summer programs, delivery apps)."
+      "description": "Students leave for about 2-3 weeks each winter and summer break, causing the steepest revenue drop. Break-week content should target non-student customers (nearby residents, hospital staff, summer programs, delivery apps).",
+      "level": "guideline"
     },
     {
       "id": "matcha_relaunch",
-      "description": "The Matcha Series relaunched Oct 30, 2026, with a launch-weekend offer from Oct 30 to Nov 1, 2026 (\"Buy any Matcha Series drink, get a voucher for a FREE one on your next visit\"). The offer ended Nov 1. HQ graphics are the approved baseline. New content should resemble them but not match them exactly."
+      "description": "The Matcha Series relaunched Oct 30, 2026, with a launch-weekend offer from Oct 30 to Nov 1, 2026 (\"Buy any Matcha Series drink, get a voucher for a FREE one on your next visit\"). The offer ended Nov 1. HQ graphics are the approved baseline. New content should resemble them but not match them exactly.",
+      "level": "guideline"
     },
     {
       "id": "matcha_beat_cheese_foam",
-      "description": "In past BOGO promotions, matcha offers outperformed cheese foam passion fruit offers. State this only as 'the client reported', with no numbers."
+      "description": "In past BOGO promotions, matcha offers outperformed cheese foam passion fruit offers. State this only as 'the client reported', with no numbers.",
+      "level": "guideline"
     },
     {
       "id": "promo_before_after",
-      "description": "Past BOGO analyses use the two Fridays before, the promo day, and the two Fridays after. Matcha BOGO: Feb 13-Mar 6 2026 dates; Taro BOGO: Apr 3-May 1 2026 dates. Do NOT include sales figures."
+      "description": "Past BOGO analyses use the two Fridays before, the promo day, and the two Fridays after. Matcha BOGO: Feb 13-Mar 6 2026 dates; Taro BOGO: Apr 3-May 1 2026 dates. Do NOT include sales figures.",
+      "level": "guideline"
     },
     {
       "id": "offer_must_be_on_file",
-      "description": "An offer may be stated in copy or images only if it is in data/offers.json and active for the date in question, or if the user supplied the terms in the conversation. Past offers are history only."
+      "description": "An offer may be stated in copy or images only if it is in data/offers.json and active for the date in question, or if the user supplied the terms in the conversation. Past offers are history only.",
+      "level": "must"
     },
     {
       "id": "promo_fine_print",
-      "description": "Past promotion graphics always carried fine print (valid locations, not combinable, while supplies last, topping rule, which drink is free or discounted). Any draft that mentions an offer must list \"fine print / terms\" under HQ approval, and may state only fine print that exists in the offer record."
+      "description": "Past promotion graphics always carried fine print (valid locations, not combinable, while supplies last, topping rule, which drink is free or discounted). Any draft that mentions an offer must list \"fine print / terms\" under HQ approval, and may state only fine print that exists in the offer record.",
+      "level": "must"
     },
     {
       "id": "hq_style_vs_local_style",
-      "description": "The client said HQ-made content does not typically drive higher engagement, so new content should resemble HQ's look without being a perfect match."
+      "description": "The client said HQ-made content does not typically drive higher engagement, so new content should resemble HQ's look without being a perfect match.",
+      "level": "guideline"
+    },
+    {
+      "id": "wushiland_yellow",
+      "description": "Wushiland Yellow (Pantone 102c, #FCE300) is the fixed brand color. Franchise locations must keep it consistent. Other colors and design details are flexible.",
+      "level": "must"
+    },
+    {
+      "id": "logo_unaltered",
+      "description": "Official logos must stay unaltered: no twisting, rotating, recoloring, stretching or shadows, and they must stay visible. Only approved logo files may be used, placed by code. AI must never draw a logo.",
+      "level": "must"
+    },
+    {
+      "id": "event_tie_in",
+      "description": "Big local events pull customers away from the area. Work with them, not against them: remind people to stop by before or after the event.",
+      "level": "guideline"
+    },
+    {
+      "id": "community_culture",
+      "description": "The client wants marketing to promote Asian culture and give back to the Pittsburgh community. On cultural dates, suggest content that celebrates the occasion with respect.",
+      "level": "guideline"
     }
   ]
 }

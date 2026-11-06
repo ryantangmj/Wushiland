@@ -15,19 +15,24 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 import agent
+import assets
 import image_gen
 import brand
 import llm
+import paths
 from context import DATA_DIR, get_day_context, today
 from offers import OFFER_WORDS, offer_by_id, offer_status
 
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "outputs" / "concepts"
+OUTPUT_DIR = paths.OUTPUT_DIR
 SIZES = {"portrait": "1024x1536", "landscape": "1536x1024", "square": "1024x1024"}
 FORMAT_WORDS = {"portrait": "portrait 9:16", "landscape": "landscape 16:9", "square": "square 1:1"}
 STYLE_SECTIONS = {  # visual_guide.md sections
     "hq_zen": "3 (Style A: HQ zen minimal)",
     "local_bold": "4 (Style B: Pittsburgh bold promo, yellow)",
     "dark_premium": "5 (Style C: dark premium)",
+    "bright_studio": "9 (Style D: bright product photo)",
+    "campus_pitt": "10 (Style E: campus spirit, Pitt colors)",
+    "campus_cmu": "10 (Style E: campus spirit, CMU colors)",
 }
 STYLE_PLAIN = {
     "hq_zen": "calm Japanese-inspired minimalism: soft warm off-white studio backdrop, gentle window light, stone "
@@ -36,6 +41,12 @@ STYLE_PLAIN = {
                   "toppings overlapping on one side, a rounded dark red-brown badge shape left empty, bold graphic energy",
     "dark_premium": "crafted premium look: dark wood table with a slate tile, bamboo whisk, small matcha bowl, matcha "
                     "powder in a dish, tea leaves, warm moody light",
+    "bright_studio": "bright clean product photo: soft daylight, simple light surface, fresh ingredients of the drink "
+                     "arranged around the cups, airy cheerful color",
+    "campus_pitt": "school-spirit look in royal blue and gold: bold color blocking, pennant shapes and game-day energy, "
+                   "with no university logos, mascots or lettering",
+    "campus_cmu": "school-spirit look in deep red, iron gray and a plaid tartan pattern: bold and proud, with no "
+                  "university logos, mascots or lettering",
 }
 
 
@@ -192,6 +203,16 @@ def _extract_json(text: str) -> dict:
     return data
 
 
+def _resolve_logo(req: dict) -> Path | None:
+    """The approved logo file picked in the form, checked before any paid model call."""
+    if not req.get("logo"):
+        return None
+    try:
+        return assets.asset_path("logos", req["logo"])
+    except (KeyError, assets.AssetError):
+        raise ConceptError(400, {"detail": f"The logo '{req['logo']}' is not in the asset library."}) from None
+
+
 def _writer_request(req: dict, offer: dict | None, hot: bool, slots: list[tuple[str, str]] | None = None) -> str:
     lines = [
         f"Style: {req['style']} = visual guide section {STYLE_SECTIONS[req['style']]}",
@@ -200,6 +221,9 @@ def _writer_request(req: dict, offer: dict | None, hot: bool, slots: list[tuple[
         f"Post idea: {req['post_idea']}",
         f"Caption (context only, never put its words in the image prompt): {req.get('caption') or 'none'}",
     ]
+    if req.get("logo"):
+        where = req.get("logo_position", "top_right").replace("_", " ")
+        lines.append(f"Code will add the real logo afterwards: keep the {where} area plain and empty for it.")
     if slots:
         lines.append("Text that code will add later (never write these words; just leave suitable empty areas for "
                      "them in Composition): " + ", ".join(f"{l} (~{len(t)} characters)" for l, t in slots))
@@ -266,7 +290,7 @@ def _mock_image(style: str, fmt: str, size: str, first_line: str, strings: list[
     d = ImageDraw.Draw(img)
     big, small = ImageFont.load_default(size=w // 12), ImageFont.load_default(size=w // 34)
     y = h // 4
-    for text, font in ((f"MOCK CONCEPT", big), (f"{style} / {fmt}", small), (first_line[:60], small), *[(f"{l.split(' (')[0]}: {t}"[:60], small) for l, t in strings or []]):
+    for text, font in (("DEMO CONCEPT", big), (f"{style} / {fmt}", small), (first_line[:60], small), *[(f"{l.split(' (')[0]}: {t}"[:60], small) for l, t in strings or []]):
         d.text((w // 14, y), text, font=font, fill=(60, 60, 50))
         y += font.size * 2
     return img
@@ -375,9 +399,10 @@ def make_concept(req: dict) -> dict:
     blocks = req.get("text_blocks") or []
     _validate_blocks(blocks)
     strings = text_strings(blocks, offer or custom)
+    logo_path = _resolve_logo(req)
 
     if not agent.mock_mode() and not image_gen.image_model():
-        raise ConceptError(503, {"error": "image_model_not_configured", "message": "Set WUSHILAND_IMAGE_MODEL"})
+        raise ConceptError(503, {"error": "image_model_not_configured", "message": "Choose an image model in Brand tools > AI settings."})
 
     hot = get_day_context(day)["hot_drink_flag"]
     try:
@@ -407,8 +432,14 @@ def make_concept(req: dict) -> dict:
         except image_gen.ImageGenError as e:
             raise ConceptError(e.status, {"detail": str(e)}) from None
         img = Image.open(io.BytesIO(png))
-    trace.append({"tool": "image_api", "arguments": {"size": size, "mock": agent.mock_mode()},
+    trace.append({"tool": "image_api", "arguments": {"model": image_gen.image_model(), "size": size, "mock": agent.mock_mode()},
                   "result": "ok"})
+
+    if logo_path:
+        img, logo_warnings = assets.place_logo(img, logo_path, req["logo_position"])
+        warnings += logo_warnings
+        trace.append({"tool": "logo_overlay", "arguments": {"logo": req["logo"], "position": req["logo_position"]},
+                      "result": "placed by code, unaltered; the logo file was not sent to the image model"})
 
     data_url, png_bytes = _to_data_url(img.convert("RGB"))
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
