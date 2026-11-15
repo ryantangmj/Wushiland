@@ -73,8 +73,8 @@ export default function App() {
       <main className="flex min-h-screen items-center justify-center p-4">
         <div className="w-full max-w-md rounded-2xl border-t-4 border-boba-600 bg-white p-6 shadow-sm">
           <img src="/wordmark.png" alt="Wushiland Boba" className="mb-4 h-10" />
-          <h1 className="text-lg font-semibold">Connect the planner to OpenAI</h1>
-          <p className="mb-4 mt-1 text-sm text-gray-600">You only need to do this once. The planner uses OpenAI to write drafts and make images.</p>
+          <h1 className="text-lg font-semibold">Connect the planner to OpenRouter</h1>
+          <p className="mb-4 mt-1 text-sm text-gray-600">You only need to do this once. The planner uses OpenRouter to write drafts and make images.</p>
           <AiSettings onSaved={loadHealth} />
           <div className="mt-5 border-t border-boba-200 pt-4">
             <button type="button" onClick={() => changeDemo(true)} className="text-sm font-medium underline">

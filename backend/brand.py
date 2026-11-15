@@ -82,10 +82,11 @@ def brand_check(text: str, rewrite: bool = True) -> dict:
         guide = (DATA_DIR / "brand_guide.md").read_text(encoding="utf-8")
         issue_lines = "\n".join(f"- {i['check']}: {i['message']} (found: {', '.join(i['matches'])})" for i in issues)
         try:
-            result["suggested_rewrite"] = llm.complete(
-                BRAND_REWRITE_PROMPT.format(brand_guide=guide),
-                f"Draft:\n{text}\n\nIssues found by the rule-based check:\n{issue_lines}",
-            )
+            reply = llm.complete("cheap", [
+                {"role": "system", "content": BRAND_REWRITE_PROMPT.format(brand_guide=guide)},
+                {"role": "user", "content": f"Draft:\n{text}\n\nIssues found by the rule-based check:\n{issue_lines}"},
+            ])
+            result["suggested_rewrite"] = (reply["content"] or "").strip()
             result["rewrite_source"] = "LLM rewrite"
         except llm.LLMError as e:
             result["rewrite_source"] = f"rewrite unavailable: {e}"

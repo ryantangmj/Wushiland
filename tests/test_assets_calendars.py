@@ -146,17 +146,17 @@ def test_unknown_file_type_explains():
 
 
 def test_text_needs_the_model_and_says_so(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    monkeypatch.setenv("WUSHILAND_MODEL", "test")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_DEFAULT", "openai/test")
     r = client.post("/api/calendar/preview", data={"text": "Fall break is Oct 11"})
     assert r.status_code == 503
 
 
 def test_model_extraction_keeps_only_valid_dates(monkeypatch):
     import llm
-    monkeypatch.setattr(llm, "complete", lambda s, u: '{"entries": [{"name": "Fall Break", "start": "2027-10-11", '
+    monkeypatch.setattr(llm, "complete", lambda role, messages, **kwargs: {"content": '{"entries": [{"name": "Fall Break", "start": "2027-10-11", '
                         '"end": "2027-10-15", "type": "school_break", "school": "pitt"}, '
-                        '{"name": "Bad", "start": "sometime"}]}')
+                        '{"name": "Bad", "start": "sometime"}]}', "tool_calls": []})
     body = client.post("/api/calendar/preview", data={"text": "calendar text"}).json()
     assert len(body["entries"]) == 1 and body["entries"][0]["school"] == "pitt"
     assert any("read by AI" in w for w in body["warnings"])

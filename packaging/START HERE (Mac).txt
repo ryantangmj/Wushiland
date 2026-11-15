@@ -12,11 +12,11 @@ Click Quit at the top right of the planner. Closing the browser tab does not sto
 If you close the tab while it's running, go to http://localhost:8765 to get back.
 
 FIRST TIME ONLY
-You need an OpenAI API account. This is separate from ChatGPT.
-1. Go to platform.openai.com, sign up and add a payment method.
+You need an OpenRouter API account. This is separate from ChatGPT.
+1. Go to openrouter.ai, sign up and add a payment method.
 2. Create an API key and copy it.
 3. Paste the key into the planner, click "Check key", choose your models and click Save.
-Usage is billed to that OpenAI account. To change these later, use Brand tools > AI settings.
+Usage is billed to that OpenRouter account. To change these later, use Brand tools > AI settings.
 
 Just want to look around? Click "Try demo mode". No key is needed.
 
@@ -24,7 +24,7 @@ YOUR FILES
 Everything is in the "Wushiland Planner" folder in your home folder:
 data         Your logos, photos, past ads, rules, calendars and guides
 outputs      Every concept image the planner has made
-.env         Your settings, including your OpenAI key. Keep this private.
+.env         Your settings, including your OpenRouter key. Keep this private.
              It's a hidden file: press Command-Shift-Period in Finder to see it.
 planner.log  Technical messages, useful if something goes wrong
 

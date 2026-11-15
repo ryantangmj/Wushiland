@@ -63,7 +63,7 @@ export default function AiSettings({ onSaved }: { onSaved: () => void }) {
   return (
     <div className="space-y-3 text-sm">
       <label className="block">
-        <span className="font-medium">OpenAI API key</span>
+        <span className="font-medium">OpenRouter API key</span>
         <input
           type="password"
           autoComplete="off"
@@ -73,7 +73,7 @@ export default function AiSettings({ onSaved }: { onSaved: () => void }) {
           className={`mt-1 ${field}`}
         />
         <span className="mt-1 block text-xs text-gray-600">
-          Create one at platform.openai.com. It's saved in a file on this computer, and usage is billed to that OpenAI account.
+          Create one at openrouter.ai. It's saved in a file on this computer, and usage is billed to that account.
         </span>
       </label>
 
@@ -106,7 +106,7 @@ export default function AiSettings({ onSaved }: { onSaved: () => void }) {
               ))}
             </select>
             {options.image.length === 0 && (
-              <span className="mt-1 block text-xs text-amber-800">This account shows no image models. It may need verifying in OpenAI's settings.</span>
+              <span className="mt-1 block text-xs text-amber-800">This account shows no image models. Check the model and provider permissions in OpenRouter.</span>
             )}
           </label>
           <label className="block">

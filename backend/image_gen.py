@@ -10,7 +10,10 @@ from __future__ import annotations
 import base64
 import os
 
-from openai import APIStatusError, OpenAI, OpenAIError, PermissionDeniedError
+from openai import APIStatusError, OpenAIError, PermissionDeniedError
+
+import llm
+import llm_config
 
 TIMEOUT_SECONDS = 180
 ORG_NOT_ENABLED = (
@@ -37,9 +40,10 @@ def image_quality() -> str:
 
 def generate(prompt: str, size: str) -> bytes:
     """Return PNG bytes. 180 s timeout; one retry on a 5xx response only."""
-    if not os.getenv("OPENAI_API_KEY"):
-        raise ImageGenError("Add your OpenAI key in Brand tools > AI settings.", 503)
-    client = OpenAI(timeout=TIMEOUT_SECONDS, max_retries=0)  # we control the single retry ourselves
+    if not llm_config.api_key():
+        provider = "OpenRouter" if llm_config.backend() == "openrouter" else "OpenAI"
+        raise ImageGenError(f"Add your {provider} key in Brand tools > AI settings.", 503)
+    client = llm.get_client(timeout=TIMEOUT_SECONDS)  # client construction stays in llm.py
     for attempt in (1, 2):
         try:
             result = client.images.generate(

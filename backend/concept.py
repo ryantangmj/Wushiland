@@ -267,7 +267,8 @@ def _write_prompt(req: dict, offer: dict | None, hot: bool, trace: list[dict],
             + ". Rewrite it with none of them (no text, numbers, prices, dates or offer words)."
         )
         try:
-            out = _extract_json(llm.complete(system, ask))
+            reply = llm.complete("strong", [{"role": "system", "content": system}, {"role": "user", "content": ask}])
+            out = _extract_json((reply["content"] or "").strip())
         except (ValueError, json.JSONDecodeError):
             problems = ["the reply was not valid JSON with an image_prompt"]
             trace.append({"tool": "prompt_writer", "arguments": {"attempt": attempt}, "result": {"error": problems[0]}})
@@ -366,7 +367,8 @@ def suggest_text(req: dict) -> dict:
             f"Hot-drink season is on: {'yes' if hot else 'no'}\n"
             f"An offer will be added separately by code: {'yes' if locked else 'no'}")
     try:
-        raw = llm.complete(system, user)
+        reply = llm.complete("default", [{"role": "system", "content": system}, {"role": "user", "content": user}])
+        raw = (reply["content"] or "").strip()
         data = json.loads(raw[raw.find("{"):raw.rfind("}") + 1])
     except llm.MissingAPIKey as e:
         raise ConceptError(503, {"detail": str(e)}) from None

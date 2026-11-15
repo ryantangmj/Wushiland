@@ -294,7 +294,7 @@ For actual figures, the POS/Toast exports would need to be analyzed separately."
 - Any offer or price, if one exists""",
     "brand_check_generic": """**Brand check results** are in the panel below (rule-based checks against the DRAFT brand guide).
 
-In demo mode I can't generate a custom rewrite. Fix the flagged phrases, or connect OpenAI for an AI rewrite.
+In demo mode I can't generate a custom rewrite. Fix the flagged phrases, or connect OpenRouter for an AI rewrite.
 
 **HQ approval:**
 - Final caption after fixes""",
@@ -392,5 +392,5 @@ The team wants marketing to promote Asian culture and give back to Pittsburgh [r
 - "Make a BOGO post"
 - "Check this draft: ..."
 
-To use the live planner, turn off demo mode in Brand tools > AI settings and add an OpenAI key.""",
+To use the live planner, turn off demo mode in Brand tools > AI settings and add an OpenRouter key.""",
 }

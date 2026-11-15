@@ -5,7 +5,7 @@ A planner for social posts, emails, promos and concept images. Code works out th
 | I want to... | Go to |
 |---|---|
 | Install it for the client | [Install the app](#install-the-app) |
-| Show it without an OpenAI key | [Demo mode](#demo-mode) |
+| Show it without an OpenRouter key | [Demo mode](#demo-mode) |
 | Make new Windows and Mac zips | [Build the app](#build-the-app) |
 | Change the code | [Run it for development](#run-it-for-development) |
 
@@ -14,7 +14,7 @@ A planner for social posts, emails, promos and concept images. Code works out th
 No Python, Node or terminal is needed. You need:
 
 - The zip for your computer: `Wushiland Planner Windows.zip` or `Wushiland Planner Mac.zip`. To get them, see [Build the app](#build-the-app). The Mac zip is for Apple Silicon Macs (M1 or newer).
-- An OpenAI API account with a payment method, from [platform.openai.com](https://platform.openai.com). This is separate from ChatGPT, and usage is billed to that account. You can skip this for [demo mode](#demo-mode).
+- An OpenRouter API account with a payment method, from [openrouter.ai](https://openrouter.ai). This is separate from ChatGPT, and usage is billed to that account. You can skip this for [demo mode](#demo-mode).
 
 ### Windows
 
@@ -38,11 +38,11 @@ To stop it, click **Quit** at the top right of the planner. Closing the tab does
 
 ### First-time setup
 
-1. On platform.openai.com, create an API key and copy it.
+1. On openrouter.ai, create an API key and copy it.
 2. Paste it into the planner and click **Check key**.
 3. Choose a writing model and an image model, then click **Save**.
 
-Change these later under **Brand tools > AI settings**. If no image models appear, the OpenAI organization may need verifying in OpenAI's settings.
+Change these later under **Brand tools > AI settings**. If no image models appear, check the model and provider permissions in OpenRouter.
 
 ### Where files are kept
 
@@ -51,7 +51,7 @@ Change these later under **Brand tools > AI settings**. If no image models appea
 | Folder | Inside the `Wushiland Planner` folder | `Wushiland Planner` in your home folder |
 | `data/` | Logos, photos, past ads, rules, calendars, guides | Same |
 | `outputs/` | Generated concept images | Same |
-| `.env` | Settings, including the OpenAI key | Same (a hidden file) |
+| `.env` | Settings, including the OpenRouter key | Same (a hidden file) |
 
 **Back up** by copying `data/` and `outputs/`.
 
@@ -59,7 +59,7 @@ Change these later under **Brand tools > AI settings**. If no image models appea
 
 **To update on Mac:** quit and replace the app in Applications. Your files are kept.
 
-**Never share a folder that has a `.env` in it**, because it holds the OpenAI key.
+**Never share a folder that has a `.env` in it**, because it holds the OpenRouter key.
 
 ## Demo mode
 
@@ -158,8 +158,13 @@ Open http://localhost:5173. Leave out `WUSHILAND_MOCK` to use real AI; the app t
 
 | Variable | Meaning |
 |---|---|
-| `OPENAI_API_KEY` | OpenAI key for chat and images. Never commit it. |
-| `WUSHILAND_MODEL` | Chat model name. Without it the app opens its setup screen. |
+| `LLM_BACKEND` | `openrouter` (default) or `openai` for direct-OpenAI rollback. |
+| `OPENROUTER_API_KEY` | OpenRouter key used when `LLM_BACKEND=openrouter`. Never commit it. |
+| `OPENAI_API_KEY` | OpenAI key used only when `LLM_BACKEND=openai`. Never commit it. |
+| `LLM_DEFAULT`, `LLM_CHEAP`, `LLM_STRONG` | Model IDs for the named chat roles. With OpenRouter, use IDs such as `openai/gpt-4.1-mini`; direct OpenAI strips the `openai/` prefix. |
+| `LLM_FALLBACKS` | Optional comma-separated OpenRouter fallback model IDs. |
+| `LLM_ALLOW_FALLBACKS`, `LLM_REQUIRE_PARAMETERS`, `LLM_DATA_COLLECTION`, `LLM_ZDR` | OpenRouter provider routing controls; defaults are `true`, `true`, `deny`, and `false`. |
+| `LLM_TIMEOUT_SECONDS` | Per-request timeout in seconds; default `60`. |
 | `WUSHILAND_IMAGE_MODEL` | Image model name for concept images. No default; unset gives a 503 from `/api/concept-image`. |
 | `WUSHILAND_IMAGE_QUALITY` | Image quality, default `low`. |
 | `WUSHILAND_TODAY` | `YYYY-MM-DD` override for "today" (tests, demos). Default: today in America/New_York. |

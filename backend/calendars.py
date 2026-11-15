@@ -144,7 +144,9 @@ def read_text(text: str) -> tuple[list[dict], list[str]]:
         raise CalendarError("There is no text to read in that calendar.")
     warnings = [f"Only the first {MAX_TEXT_CHARS:,} characters were read."] if len(text) > MAX_TEXT_CHARS else []
     try:
-        raw = llm.complete(EXTRACT_INSTRUCTIONS, text[:MAX_TEXT_CHARS])
+        reply = llm.complete("cheap", [{"role": "system", "content": EXTRACT_INSTRUCTIONS},
+                                       {"role": "user", "content": text[:MAX_TEXT_CHARS]}])
+        raw = (reply["content"] or "").strip()
         items = json.loads(raw[raw.find("{"):raw.rfind("}") + 1]).get("entries", [])
     except llm.MissingAPIKey as e:
         raise CalendarError(f"Reading PDFs and pasted text needs the AI model. {e}", 503) from None

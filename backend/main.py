@@ -28,6 +28,7 @@ import calendars  # noqa: E402
 import concept  # noqa: E402
 import image_gen  # noqa: E402
 import llm  # noqa: E402
+import llm_config  # noqa: E402
 import settings  # noqa: E402
 from context import (  # noqa: E402
     GUIDE_PATHS, add_rule, list_rules, placeholder_data_active, read_guide, remove_rule, update_rule, write_guide,
@@ -140,7 +141,7 @@ def health() -> dict:
         "status": "ok",
         "mock_mode": agent.mock_mode(),
         "placeholder_data_active": placeholder_data_active(),
-        "configured": agent.mock_mode() or bool(os.getenv("OPENAI_API_KEY") and llm.model_name()),
+        "configured": agent.mock_mode() or bool(llm_config.api_key() and llm.model_name()),
         "can_quit": paths.FROZEN,
         "chat_model": llm.model_name(),
         "image_model": image_gen.image_model(),
@@ -313,7 +314,7 @@ def guide_put(name: str, body: GuideEdit) -> dict:
 # ---------- AI settings ----------
 
 KEY_PATTERN = r"^\S{20,300}$"
-MODEL_PATTERN = r"^[\w.:-]{1,100}$"
+MODEL_PATTERN = r"^[\w./:-]{1,100}$"
 
 
 class KeyCheck(BaseModel):

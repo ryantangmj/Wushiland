@@ -20,8 +20,8 @@ client = TestClient(app)
 def settings_file(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "ENV_PATH", tmp_path / ".env")
     monkeypatch.setenv("WUSHILAND_MOCK", "0")
-    monkeypatch.setenv("OPENAI_API_KEY", "x")
-    monkeypatch.delenv("OPENAI_API_KEY")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "x")
+    monkeypatch.delenv("OPENROUTER_API_KEY")
     return tmp_path / ".env"
 
 

@@ -248,7 +248,7 @@ def run(messages: list[dict]) -> tuple[str, list[dict]]:
     trace: list[dict] = []
 
     for _ in range(MAX_TOOL_ROUNDS):
-        reply = llm.chat(convo, TOOL_SCHEMAS)
+        reply = llm.complete("default", convo, tools=TOOL_SCHEMAS)
         if not reply["tool_calls"]:
             return _finish(convo, messages, (reply["content"] or "").strip(), trace), trace
         convo.append({
@@ -271,7 +271,7 @@ def run(messages: list[dict]) -> tuple[str, list[dict]]:
 
     # Safety cap reached: ask for a final answer with no more tools.
     convo.append({"role": "user", "content": "Tool limit reached. Answer now using only the tool results above."})
-    reply = llm.chat(convo)
+    reply = llm.complete("default", convo)
     return _finish(convo, messages, (reply["content"] or "").strip(), trace), trace
 
 
@@ -280,8 +280,8 @@ def _finish(convo: list[dict], messages: list[dict], answer: str, trace: list[di
     user_texts = [m["content"] for m in messages if m["role"] == "user"]
     if unsupported_offer(answer, user_texts, trace):
         trace.append({"tool": "offer_guard", "arguments": {}, "result": "triggered"})
-        retry = llm.chat([*convo, {"role": "assistant", "content": answer},
-                          {"role": "system", "content": OFFER_RETRY_NOTE}])
+        retry = llm.complete("default", [*convo, {"role": "assistant", "content": answer},
+                                          {"role": "system", "content": OFFER_RETRY_NOTE}])
         answer = (retry["content"] or "").strip()
         if unsupported_offer(answer, user_texts, trace):
             trace.append({"tool": "offer_guard", "arguments": {}, "result": "fallback used"})

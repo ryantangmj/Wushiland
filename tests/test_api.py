@@ -91,7 +91,7 @@ def test_live_loop_records_real_tool_calls(monkeypatch):
     ])
     seen = []
     monkeypatch.setenv("WUSHILAND_MOCK", "0")
-    monkeypatch.setattr(llm, "chat", lambda messages, tools=None: seen.append(messages[-1]) or next(replies))
+    monkeypatch.setattr(llm, "complete", lambda role, messages, **kwargs: seen.append(messages[-1]) or next(replies))
 
     answer, trace = agent.run([{"role": "user", "content": "What about Nov 15?"}])
     assert answer == "Feature hot drinks [rule: hot_drink_season]"
@@ -108,7 +108,7 @@ def _live_with(monkeypatch, replies):
     import llm
     queue = iter(replies)
     monkeypatch.setenv("WUSHILAND_MOCK", "0")
-    monkeypatch.setattr(llm, "chat", lambda messages, tools=None: {"content": next(queue), "tool_calls": []})
+    monkeypatch.setattr(llm, "complete", lambda role, messages, **kwargs: {"content": next(queue), "tool_calls": []})
     return agent
 
 
@@ -215,7 +215,7 @@ def test_concept_dirty_prompt_twice_is_422_and_skips_image_api(monkeypatch):
     monkeypatch.setenv("WUSHILAND_IMAGE_MODEL", "x")
     dirty = '{"image_prompt": "A cup with a headline reading SALE, 50% off", "text_to_add_later": [], "hq_approval_items": []}'
     calls = []
-    monkeypatch.setattr(llm, "complete", lambda system, user: calls.append(user) or dirty)
+    monkeypatch.setattr(llm, "complete", lambda role, messages, **kwargs: calls.append(messages[-1]["content"]) or {"content": dirty, "tool_calls": []})
     monkeypatch.setattr(image_gen, "generate", lambda *a, **k: pytest.fail("image API must not be called"))
     r = concept_post()
     assert r.status_code == 422 and r.json()["problems"] and len(calls) == 2

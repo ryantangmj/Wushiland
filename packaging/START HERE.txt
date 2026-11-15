@@ -9,18 +9,18 @@ STARTING IT
    To stop the planner, click Quit at the top right, or close the black window.
 
 FIRST TIME ONLY
-You need an OpenAI API account. This is separate from ChatGPT.
-1. Go to platform.openai.com, sign up and add a payment method.
+You need an OpenRouter API account. This is separate from ChatGPT.
+1. Go to openrouter.ai, sign up and add a payment method.
 2. Create an API key and copy it.
 3. Paste the key into the planner, click "Check key", choose your models and click Save.
-Usage is billed to that OpenAI account. To change these later, use Brand tools > AI settings.
+Usage is billed to that OpenRouter account. To change these later, use Brand tools > AI settings.
 
 Just want to look around? Click "Try demo mode". No key is needed.
 
 YOUR FILES
 data        Your logos, photos, past ads, rules, calendars and guides
 outputs     Every concept image the planner has made
-.env        Your settings, including your OpenAI key. Keep this private.
+.env        Your settings, including your OpenRouter key. Keep this private.
 
 BACKING UP
 Copy the data and outputs folders somewhere safe.
@@ -32,4 +32,4 @@ INSTALLING AN UPDATE
 4. Copy those three items back in, replacing the new data folder.
 
 SHARING THIS FOLDER
-Delete the .env file first, or you will share your OpenAI key.
+Delete the .env file first, or you will share your OpenRouter key.

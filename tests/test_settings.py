@@ -19,7 +19,8 @@ KEY = "sk-test-1234567890abcdefghij"
 @pytest.fixture(autouse=True)
 def _clean_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "ENV_PATH", tmp_path / ".env")
-    for name in ("OPENAI_API_KEY", "WUSHILAND_MODEL", "WUSHILAND_IMAGE_MODEL", "WUSHILAND_IMAGE_QUALITY"):
+    monkeypatch.setenv("LLM_BACKEND", "openrouter")
+    for name in ("OPENROUTER_API_KEY", "OPENAI_API_KEY", "LLM_DEFAULT", "LLM_CHEAP", "LLM_STRONG", "WUSHILAND_IMAGE_MODEL", "WUSHILAND_IMAGE_QUALITY"):
         monkeypatch.setenv(name, "x")  # recorded, so anything saved is undone after the test
         monkeypatch.delenv(name)
     yield
@@ -43,7 +44,7 @@ def test_saving_writes_the_file_and_applies_without_restart(monkeypatch):
     assert body["chat_model"] == "gpt-test" and body["image_model"] == "gpt-image-test"
     assert client.get("/api/health").json()["configured"] is True
     text = paths.ENV_PATH.read_text()
-    assert f"OPENAI_API_KEY={KEY}" in text and "WUSHILAND_MODEL=gpt-test" in text
+    assert f"OPENROUTER_API_KEY={KEY}" in text and "LLM_DEFAULT=gpt-test" in text
 
 
 def test_the_key_never_comes_back_to_the_browser():
@@ -56,7 +57,7 @@ def test_the_key_never_comes_back_to_the_browser():
 def test_saving_without_a_key_keeps_the_saved_one():
     save(api_key=KEY)
     assert save(chat_model="gpt-other").status_code == 200
-    assert f"OPENAI_API_KEY={KEY}" in paths.ENV_PATH.read_text()
+    assert f"OPENROUTER_API_KEY={KEY}" in paths.ENV_PATH.read_text()
 
 
 def test_first_save_needs_a_key():
@@ -77,7 +78,7 @@ def test_model_lists_are_sorted_into_chat_and_image(monkeypatch):
 
 def test_rejected_key_explains(monkeypatch):
     def refuse(key):
-        raise llm.LLMError("OpenAI didn't accept that key.")
+        raise llm.LLMError("OpenRouter didn't accept that key.")
     monkeypatch.setattr(llm, "list_models", refuse)
     r = client.post("/api/settings/models", json={"api_key": KEY})
     assert r.status_code == 400 and "accept" in r.json()["detail"]

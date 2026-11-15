@@ -69,7 +69,7 @@ function About({ health }: { health: Health | null }) {
         <li>Code works out dates, school status, offers and which rules apply.</li>
         <li>AI writes the wording and pictures from those facts.</li>
         <li>Every answer has a "How this was decided" panel showing each step.</li>
-        <li>Your messages and prompts go to OpenAI. Logos and past ads are never sent; PDFs and pasted calendars are sent as text to be read.</li>
+        <li>Your messages and prompts go to OpenRouter. Logos and past ads are never sent; PDFs and pasted calendars are sent as text to be read.</li>
         <li>Everything is a draft until a person approves it.</li>
       </ul>
     </div>
