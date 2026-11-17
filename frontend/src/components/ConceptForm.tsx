@@ -7,12 +7,11 @@ import {
   makeConcept,
   suggestConceptText,
   type ConceptFormat,
-  type ConceptResponse,
   type ConceptStyle,
   type LogoPosition,
+  type SavedImage,
   type TextBlock,
 } from "../api";
-import DecisionPanel from "./DecisionPanel";
 
 const STYLES: { id: ConceptStyle; label: string; hint: string }[] = [
   {
@@ -78,11 +77,13 @@ function tomorrow(iso: string): string {
 
 interface Props {
   draft: string;
+  messageId: number | undefined; // the saved chat answer, so the image comes back with the chat
   busy: boolean;
   setBusy: (b: boolean) => void;
+  onCreated: (image: SavedImage) => void;
 }
 
-export default function ConceptForm({ draft, busy, setBusy }: Props) {
+export default function ConceptForm({ draft, messageId, busy, setBusy, onCreated }: Props) {
   const [open, setOpen] = useState(false);
   // The picture description comes from the draft itself, so there is nothing for the user to type.
   const idea =
@@ -103,7 +104,6 @@ export default function ConceptForm({ draft, busy, setBusy }: Props) {
   const [notes, setNotes] = useState<string[]>([]);
   const [suggesting, setSuggesting] = useState(false);
   const [mine, setMine] = useState(false); // this form is the one with an image request pending
-  const [result, setResult] = useState<ConceptResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -159,8 +159,9 @@ export default function ConceptForm({ draft, busy, setBusy }: Props) {
     setMine(true);
     setError(null);
     try {
-      setResult(
+      onCreated(
         await makeConcept({
+          message_id: messageId ?? null,
           post_idea: idea.trim(),
           caption: draft.trim().slice(0, 4000) || null,
           text_blocks: blocks
@@ -444,37 +445,6 @@ export default function ConceptForm({ draft, busy, setBusy }: Props) {
             <p className="rounded border border-red-300 bg-red-50 px-2 py-1 text-red-800">
               <strong>Error:</strong> {error}
             </p>
-          )}
-          {result && (
-            <div>
-              <img
-                src={result.image}
-                alt="Concept image for inspiration"
-                className="max-h-[32rem] rounded border border-boba-200"
-              />
-              <a
-                href={result.image}
-                download={`wushiland-concept-${result.style}-${result.format}.png`}
-                className="mt-1 inline-block rounded-lg border border-boba-300 px-3 py-1 font-medium text-boba-700 hover:bg-boba-50"
-              >
-                Download
-              </a>
-              <DecisionPanel trace={result.trace}>
-                <div className="text-sm">
-                  <p className="font-medium">Image prompt</p>
-                  <pre className="whitespace-pre-wrap rounded bg-white p-2 text-xs">
-                    {result.image_prompt}
-                  </pre>
-                  {result.warnings.length > 0 && (
-                    <ul className="mt-1 list-disc pl-5 text-amber-800">
-                      {result.warnings.map((w) => (
-                        <li key={w}>{w}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </DecisionPanel>
-            </div>
           )}
         </div>
       )}

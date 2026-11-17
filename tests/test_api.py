@@ -5,15 +5,15 @@ from pathlib import Path
 os.environ["WUSHILAND_MOCK"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from fastapi.testclient import TestClient  # noqa: E402
 
 from main import app  # noqa: E402
+from support import signed_in_client  # noqa: E402
 
-client = TestClient(app)
+client = signed_in_client()
 
 
 def ask(text: str) -> dict:
-    r = client.post("/api/chat", json={"messages": [{"role": "user", "content": text}]})
+    r = client.post("/api/chat", json={"message": text})
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -62,15 +62,15 @@ def test_brand_check_flags_issues():
     assert {"health_claim", "competitor", "price_or_deal", "shouting"} <= checks
 
 
-def test_rejects_bad_role():
-    r = client.post("/api/chat", json={"messages": [{"role": "system", "content": "hi"}]})
-    assert r.status_code == 422
-    assert "role" in r.json()["detail"]
+def test_rejects_blank_or_missing_message():
+    assert client.post("/api/chat", json={"message": "   "}).status_code == 422
+    r = client.post("/api/chat", json={})
+    assert r.status_code == 422 and "message" in r.json()["detail"]
 
 
-def test_rejects_empty_messages():
-    r = client.post("/api/chat", json={"messages": []})
-    assert r.status_code == 422
+def test_rejects_unknown_conversation():
+    assert client.post("/api/chat", json={"message": "hi", "conversation_id": "0" * 32}).status_code == 404
+    assert client.post("/api/chat", json={"message": "hi", "conversation_id": "../x"}).status_code == 422
 
 
 def test_cors_allows_vite_only():
@@ -161,19 +161,21 @@ import pytest  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def _tmp_outputs(tmp_path, monkeypatch):
-    import concept
-    monkeypatch.setattr(concept, "OUTPUT_DIR", tmp_path)
+    import paths
+    monkeypatch.setattr(paths, "OUTPUT_DIR", tmp_path)
 
 
 def concept_post(**body):
     return client.post("/api/concept-image", json={"post_idea": "Warm matcha latte on a calm set", **body})
 
 
-def test_concept_image_mock_returns_data_url():
+def test_concept_image_mock_is_saved_and_served():
     r = concept_post()
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["image"].startswith("data:image/png;base64,")
+    assert body["url"] == f"/api/images/{body['id']}" and "filename" not in body
+    served = client.get(body["url"])
+    assert served.status_code == 200 and served.content.startswith(b"\x89PNG")
     assert body["watermarked"] is False and body["size"] == "1024x1536"
     assert "Constraints: no text" in body["image_prompt"]
 

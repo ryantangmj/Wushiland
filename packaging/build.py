@@ -38,6 +38,7 @@ def pyinstaller(tmp: str) -> None:
         "--collect-submodules", "uvicorn",
         "--collect-data", "tzdata",  # Windows has no time zone database of its own
         "--hidden-import", "openpyxl",
+        "--hidden-import", "sqlalchemy.dialects.sqlite",  # loaded by name at run time, so PyInstaller can't see it
         "--exclude-module", "tkinter", "--exclude-module", "matplotlib", "--exclude-module", "pytest",
         "--workpath", str(Path(tmp) / "work"), "--specpath", tmp, "--distpath", str(DIST),
         str(ROOT / "backend/launcher.py"),
@@ -50,6 +51,7 @@ def package_windows() -> Path:
     (app / "outputs").mkdir(exist_ok=True)
     shutil.copy(ROOT / "packaging/START HERE.txt", app)
     (app / ".env").unlink(missing_ok=True)  # a package must never carry anyone's key
+    (app / "planner.db").unlink(missing_ok=True)  # ...or anyone's accounts and chats
     return Path(shutil.make_archive(str(DIST / f"{NAME} Windows"), "zip", DIST, NAME))
 
 

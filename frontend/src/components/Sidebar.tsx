@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { addRule, editRule, getRules, removeRule, type Health, type Rule, type RuleLevel } from "../api";
-import AiSettings from "./AiSettings";
 import AssetLibrary from "./AssetLibrary";
 import CalendarPanel from "./CalendarPanel";
 import GuideEditor from "./GuideEditor";
@@ -9,8 +8,6 @@ interface Props {
   placeholderActive: boolean;
   healthError: string | null;
   health: Health | null;
-  onSettingsSaved: () => void;
-  onDemoChange: (on: boolean) => void;
 }
 
 const DEFAULT_WIDTH = 384;
@@ -78,7 +75,7 @@ function About({ health }: { health: Health | null }) {
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
 
-export default function Sidebar({ placeholderActive, healthError, health, onSettingsSaved, onDemoChange }: Props) {
+export default function Sidebar({ placeholderActive, healthError, health }: Props) {
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [width, setWidth] = useState(savedWidth);
@@ -327,22 +324,6 @@ export default function Sidebar({ placeholderActive, healthError, health, onSett
       </Panel>
       <Panel title="Brand guidelines">
         <GuideEditor />
-      </Panel>
-      <Panel title="AI settings">
-        <div className="mb-3 flex items-start justify-between gap-3 rounded-lg bg-gray-50 p-3 text-sm">
-          <span>
-            <span className="block font-medium">Demo mode</span>
-            <span className="text-xs text-gray-600">Example answers and placeholder images, with no key or cost.</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => onDemoChange(!health?.mock_mode)}
-            className="shrink-0 rounded border border-boba-300 bg-white px-2 py-0.5 hover:bg-boba-50"
-          >
-            {health?.mock_mode ? "Turn off" : "Turn on"}
-          </button>
-        </div>
-        <AiSettings onSaved={onSettingsSaved} />
       </Panel>
       <Panel title="How this tool works">
         <About health={health} />

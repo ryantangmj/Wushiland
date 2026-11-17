@@ -11,12 +11,14 @@ from datetime import date
 from typing import Any, Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware.base import BaseHTTPMiddleware
 
 import paths  # noqa: E402
 
@@ -24,8 +26,10 @@ load_dotenv(paths.ENV_PATH)  # real environment variables win over .env
 
 import agent  # noqa: E402
 import assets  # noqa: E402
+import auth  # noqa: E402
 import calendars  # noqa: E402
 import concept  # noqa: E402
+import history  # noqa: E402
 import image_gen  # noqa: E402
 import llm  # noqa: E402
 import settings  # noqa: E402
@@ -34,28 +38,167 @@ from context import (  # noqa: E402
 )
 
 app = FastAPI(title="Wushiland Static-Content Planner (POC)")
+
+# Every /api route needs a signed-in user except these, so a new route is private unless it is added here.
+PUBLIC_API = {"/api/health", "/api/auth/status", "/api/auth/setup", "/api/auth/login", "/api/auth/logout"}
+# A user with a temporary password may only do these until they choose their own.
+PASSWORD_CHANGE_API = {"/api/auth/password"}
+
+
+async def require_login(request: Request, call_next):
+    path = request.url.path
+    if request.method == "OPTIONS" or not path.startswith("/api/") or path in PUBLIC_API:
+        return await call_next(request)
+    user = await run_in_threadpool(auth.user_for_token, request.cookies.get(auth.COOKIE))
+    if user is None:
+        return JSONResponse(status_code=401, content={"detail": "Please sign in."})
+    if user["must_change_password"] and path not in PASSWORD_CHANGE_API:
+        return JSONResponse(status_code=403, content={"detail": "Choose a new password first."})
+    request.state.user = user
+    return await call_next(request)
+
+
+# Added before CORS, so CORS wraps it and a 401 still carries CORS headers.
+app.add_middleware(BaseHTTPMiddleware, dispatch=require_login)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
+    allow_credentials=True,
 )
 
 
-class ChatMessage(BaseModel):
-    role: Literal["user", "assistant"]
-    content: str = Field(min_length=1, max_length=8000)
+def current_user(request: Request) -> dict:
+    return request.state.user
+
+
+def admin_user(user: dict = Depends(current_user)) -> dict:
+    if not user["is_admin"]:
+        raise HTTPException(status_code=403, detail="Only the admin can do that.")
+    return user
+
+
+def _set_session_cookie(request: Request, response: Response, token: str) -> None:
+    response.set_cookie(
+        auth.COOKIE, token, max_age=auth.SESSION_DAYS * 86400, httponly=True, samesite="lax", path="/",
+        # Hosted behind HTTPS: browsers must only send the cookie over HTTPS.
+        secure=request.url.scheme == "https" or os.getenv("WUSHILAND_SECURE_COOKIES") == "1",
+    )
+
+
+def _auth_error(e: auth.AuthError) -> HTTPException:
+    return HTTPException(status_code=e.status, detail=str(e))
+
+
+# ---------- accounts and sign-in ----------
+
+class Credentials(BaseModel):
+    username: str = Field(min_length=1, max_length=40)
+    password: str = Field(min_length=1, max_length=auth.MAX_PASSWORD)
+
+
+@app.get("/api/auth/status")
+def auth_status(request: Request) -> dict:
+    """Public: whether the first admin account still has to be made, and who is signed in (if anyone)."""
+    return {"needs_setup": auth.needs_setup(), "user": auth.user_for_token(request.cookies.get(auth.COOKIE))}
+
+
+@app.post("/api/auth/setup", status_code=201)
+def auth_setup(body: Credentials, request: Request, response: Response) -> dict:
+    try:
+        user, token = auth.setup_admin(body.username, body.password)
+    except auth.AuthError as e:
+        raise _auth_error(e) from None
+    _set_session_cookie(request, response, token)
+    return {"user": user}
+
+
+@app.post("/api/auth/login")
+def auth_login(body: Credentials, request: Request, response: Response) -> dict:
+    try:
+        user, token = auth.login(body.username, body.password)
+    except auth.AuthError as e:
+        raise _auth_error(e) from None
+    _set_session_cookie(request, response, token)
+    return {"user": user}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request, response: Response) -> dict:
+    auth.logout(request.cookies.get(auth.COOKIE))
+    response.delete_cookie(auth.COOKIE, path="/")
+    return {"signed_out": True}
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=auth.MAX_PASSWORD)
+    new_password: str = Field(min_length=1, max_length=auth.MAX_PASSWORD)
+
+
+@app.post("/api/auth/password")
+def auth_password(body: PasswordChange, request: Request, user: dict = Depends(current_user)) -> dict:
+    try:
+        updated = auth.change_password(user["id"], body.current_password, body.new_password,
+                                       request.cookies.get(auth.COOKIE))
+    except auth.AuthError as e:
+        raise _auth_error(e) from None
+    return {"user": updated}
+
+
+class NewUser(Credentials):
+    is_admin: bool = False
+
+
+class PasswordReset(BaseModel):
+    password: str = Field(min_length=1, max_length=auth.MAX_PASSWORD)
+
+
+@app.get("/api/users")
+def users_list(_: dict = Depends(admin_user)) -> dict:
+    return {"users": auth.list_users()}
+
+
+@app.post("/api/users", status_code=201)
+def users_create(body: NewUser, _: dict = Depends(admin_user)) -> dict:
+    try:
+        return auth.create_user(body.username, body.password, body.is_admin)
+    except auth.AuthError as e:
+        raise _auth_error(e) from None
+
+
+@app.post("/api/users/{user_id}/password")
+def users_reset_password(user_id: str, body: PasswordReset, _: dict = Depends(admin_user)) -> dict:
+    try:
+        return auth.reset_password(user_id, body.password)
+    except auth.AuthError as e:
+        raise _auth_error(e) from None
+
+
+@app.delete("/api/users/{user_id}")
+def users_delete(user_id: str, admin: dict = Depends(admin_user)) -> dict:
+    try:
+        auth.delete_user(admin["id"], user_id)
+    except auth.AuthError as e:
+        raise _auth_error(e) from None
+    return {"removed": user_id}
+
+
+# ---------- chats ----------
+
+CONVERSATION_ID = r"^[0-9a-f]{32}$"
 
 
 class ChatRequest(BaseModel):
-    messages: list[ChatMessage] = Field(min_length=1, max_length=50)
+    conversation_id: str | None = Field(default=None, pattern=CONVERSATION_ID)  # None starts a new chat
+    message: str = Field(min_length=1, max_length=8000)
 
-    @field_validator("messages")
+    @field_validator("message")
     @classmethod
-    def last_is_user(cls, v: list[ChatMessage]) -> list[ChatMessage]:
-        if v[-1].role != "user":
-            raise ValueError("the last message must have role 'user'")
-        return v
+    def not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("message must not be blank")
+        return v.strip()
 
 
 class TraceItem(BaseModel):
@@ -64,7 +207,17 @@ class TraceItem(BaseModel):
     result: Any
 
 
+class ConversationOut(BaseModel):
+    id: str
+    title: str
+    created_at: str
+    updated_at: str
+
+
 class ChatResponse(BaseModel):
+    conversation: ConversationOut
+    user_message_id: int
+    message_id: int
     answer: str
     trace: list[TraceItem]
     placeholder_data_active: bool
@@ -79,16 +232,69 @@ async def readable_validation_error(_: Request, exc: RequestValidationError) -> 
     return JSONResponse(status_code=422, content={"detail": "Invalid request. " + "; ".join(parts)})
 
 
+def _no_chat(conversation_id: str) -> HTTPException:
+    return HTTPException(status_code=404, detail=f"No chat with id '{conversation_id}'.")
+
+
 @app.post("/api/chat", response_model=ChatResponse)
-def chat(req: ChatRequest) -> ChatResponse:
-    messages = [m.model_dump() for m in req.messages]
+def chat(req: ChatRequest, user: dict = Depends(current_user)) -> ChatResponse:
+    """Answer one question. The server keeps the chat, so the browser sends only the new message."""
     try:
-        answer, trace = agent.run(messages)
+        earlier = history.history_for_model(user["id"], req.conversation_id)
+    except history.NotFound:
+        raise _no_chat(req.conversation_id or "") from None
+    try:
+        answer, trace = agent.run([*earlier, {"role": "user", "content": req.message}])
     except llm.MissingAPIKey as e:
         raise HTTPException(status_code=503, detail=str(e)) from None
     except llm.LLMError as e:
         raise HTTPException(status_code=502, detail=str(e)) from None
-    return ChatResponse(answer=answer, trace=trace, placeholder_data_active=placeholder_data_active())
+    try:
+        saved = history.save_turn(user["id"], req.conversation_id, req.message, answer, trace)
+    except history.NotFound:  # deleted in another tab while the answer was being written
+        raise _no_chat(req.conversation_id or "") from None
+    return ChatResponse(**saved, answer=answer, trace=trace, placeholder_data_active=placeholder_data_active())
+
+
+@app.get("/api/conversations")
+def conversations_list(user: dict = Depends(current_user)) -> dict:
+    return {"conversations": history.list_conversations(user["id"])}
+
+
+@app.get("/api/conversations/{conversation_id}")
+def conversation_get(conversation_id: str, user: dict = Depends(current_user)) -> dict:
+    try:
+        return history.get_conversation(user["id"], conversation_id)
+    except history.NotFound:
+        raise _no_chat(conversation_id) from None
+
+
+class ConversationEdit(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+    @field_validator("title")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("title must not be blank")
+        return v
+
+
+@app.patch("/api/conversations/{conversation_id}")
+def conversation_rename(conversation_id: str, body: ConversationEdit, user: dict = Depends(current_user)) -> dict:
+    try:
+        return history.rename(user["id"], conversation_id, body.title)
+    except history.NotFound:
+        raise _no_chat(conversation_id) from None
+
+
+@app.delete("/api/conversations/{conversation_id}")
+def conversation_delete(conversation_id: str, user: dict = Depends(current_user)) -> dict:
+    try:
+        history.delete_conversation(user["id"], conversation_id)
+    except history.NotFound:
+        raise _no_chat(conversation_id) from None
+    return {"removed": conversation_id}
 
 
 @app.get("/api/rules")
@@ -164,6 +370,7 @@ class ConceptRequest(BaseModel):
     offer_end: date | None = None
     logo: str | None = None
     logo_position: Literal["top_left", "top_right", "bottom_left", "bottom_right", "bottom_center"] = "top_right"
+    message_id: int | None = None  # the chat answer this concept belongs to, so it reappears with that chat
 
     @field_validator("post_idea")
     @classmethod
@@ -174,11 +381,25 @@ class ConceptRequest(BaseModel):
 
 
 @app.post("/api/concept-image")
-def concept_image(req: ConceptRequest) -> JSONResponse:
+def concept_image(req: ConceptRequest, user: dict = Depends(current_user)) -> JSONResponse:
     try:
-        return JSONResponse(concept.make_concept(req.model_dump()))
+        history.check_message(user["id"], req.message_id)  # before any paid call
+    except history.NotFound:
+        raise HTTPException(status_code=404, detail=f"No chat answer with id {req.message_id}.") from None
+    try:
+        made = concept.make_concept(req.model_dump(exclude={"message_id"}))
     except concept.ConceptError as e:
         return JSONResponse(status_code=e.status, content=e.body)
+    filename = made.pop("filename")
+    return JSONResponse(history.save_image(user["id"], req.message_id, filename, made))
+
+
+@app.get("/api/images/{image_id}")
+def image_get(image_id: str, user: dict = Depends(current_user)) -> FileResponse:
+    try:
+        return FileResponse(history.image_file(user["id"], image_id), media_type="image/png")
+    except history.NotFound:
+        raise HTTPException(status_code=404, detail="No such image.") from None
 
 
 class SuggestRequest(BaseModel):
@@ -327,12 +548,12 @@ class SettingsIn(KeyCheck):
 
 
 @app.get("/api/settings")
-def settings_get() -> dict:
+def settings_get(_: dict = Depends(admin_user)) -> dict:
     return settings.current()
 
 
 @app.post("/api/settings/models")
-def settings_models(body: KeyCheck) -> dict:
+def settings_models(body: KeyCheck, _: dict = Depends(admin_user)) -> dict:
     try:
         return settings.models(body.api_key)
     except llm.LLMError as e:
@@ -340,7 +561,7 @@ def settings_models(body: KeyCheck) -> dict:
 
 
 @app.put("/api/settings")
-def settings_put(body: SettingsIn) -> dict:
+def settings_put(body: SettingsIn, _: dict = Depends(admin_user)) -> dict:
     try:
         return settings.save(body.api_key, body.chat_model, body.image_model, body.image_quality)
     except llm.MissingAPIKey as e:
@@ -352,7 +573,7 @@ class DemoMode(BaseModel):
 
 
 @app.put("/api/settings/demo")
-def settings_demo(body: DemoMode) -> dict:
+def settings_demo(body: DemoMode, _: dict = Depends(admin_user)) -> dict:
     settings.set_demo(body.on)
     return {"mock_mode": agent.mock_mode()}
 

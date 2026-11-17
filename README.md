@@ -5,6 +5,7 @@ A planner for social posts, emails, promos and concept images. Code works out th
 | I want to... | Go to |
 |---|---|
 | Install it for the client | [Install the app](#install-the-app) |
+| Add staff accounts | [Accounts](#accounts) |
 | Show it without an OpenAI key | [Demo mode](#demo-mode) |
 | Make new Windows and Mac zips | [Build the app](#build-the-app) |
 | Change the code | [Run it for development](#run-it-for-development) |
@@ -38,11 +39,24 @@ To stop it, click **Quit** at the top right of the planner. Closing the tab does
 
 ### First-time setup
 
-1. On platform.openai.com, create an API key and copy it.
-2. Paste it into the planner and click **Check key**.
-3. Choose a writing model and an image model, then click **Save**.
+1. The planner asks you to **create the admin account**. Pick a username and password; this person manages everyone else's accounts.
+2. On platform.openai.com, create an API key and copy it.
+3. Paste it into the planner and click **Check key**.
+4. Choose a writing model and an image model, then click **Save**.
+5. Add an account for each person on the team. See [Accounts](#accounts).
 
-Change these later under **Brand tools > AI settings**. If no image models appear, the OpenAI organization may need verifying in OpenAI's settings.
+Change the AI settings later under **Brand tools > AI settings** (admins only). If no image models appear, the OpenAI organization may need verifying in OpenAI's settings.
+
+## Accounts
+
+Everyone signs in. Each person sees only their own chats and the concept images made from them, and these are kept: close the tab, restart the computer, and they are still in the **Chats** list on the left.
+
+- **There is no public sign-up.** The admin opens **Brand tools > Accounts**, types a username and a temporary password, and gives both to the person.
+- At their first sign-in they must choose their own password. Anyone can change theirs later under **Brand tools > My account**.
+- **Forgotten password:** the admin clicks **Reset password** to set a new temporary one. That person is signed out everywhere.
+- **Someone leaves:** the admin clicks **Remove**. Their chats and concept images are deleted with the account.
+- Tick **Admin** when creating an account to let that person manage accounts and AI settings too. Rules, guides, assets and calendars are shared by the whole team, and everyone can edit them.
+- Sign-ins last 30 days on each browser.
 
 ### Where files are kept
 
@@ -51,15 +65,16 @@ Change these later under **Brand tools > AI settings**. If no image models appea
 | Folder | Inside the `Wushiland Planner` folder | `Wushiland Planner` in your home folder |
 | `data/` | Logos, photos, past ads, rules, calendars, guides | Same |
 | `outputs/` | Generated concept images | Same |
+| `planner.db` | Accounts and chat history | Same |
 | `.env` | Settings, including the OpenAI key | Same (a hidden file) |
 
-**Back up** by copying `data/` and `outputs/`.
+**Back up** by copying `data/`, `outputs/` and `planner.db` while the planner is quit.
 
-**To update on Windows:** quit, copy `data/`, `outputs/` and `.env` somewhere safe, replace the folder, then copy them back over the new ones.
+**To update on Windows:** quit, copy `data/`, `outputs/`, `planner.db` and `.env` somewhere safe, replace the folder, then copy them back over the new ones.
 
 **To update on Mac:** quit and replace the app in Applications. Your files are kept.
 
-**Never share a folder that has a `.env` in it**, because it holds the OpenAI key.
+**Never share a folder that has a `.env` or `planner.db` in it.** The first holds the OpenAI key; the second holds everyone's chats (passwords are stored only as hashes).
 
 ## Demo mode
 
@@ -140,7 +155,7 @@ Frontend, from `frontend/`:
 npm run dev
 ```
 
-Open http://localhost:5173. Leave out `WUSHILAND_MOCK` to use real AI; the app then asks for a key, or you can copy `backend/.env.example` to `backend/.env` and fill it in.
+Open http://localhost:5173. Vite forwards `/api` to the backend on port 8000, so sign-in cookies work as in the packaged app. The first visit asks you to create the admin account; development accounts and chats go in `planner.db` at the repo root (git-ignored), so delete that file to start over. Leave out `WUSHILAND_MOCK` to use real AI; the app then asks for a key, or you can copy `backend/.env.example` to `backend/.env` and fill it in.
 
 **Tests:** run `python -m pytest tests` from the repo root with the virtual environment active. Manual cases are in `tests/test_cases.md`.
 
@@ -164,5 +179,7 @@ Open http://localhost:5173. Leave out `WUSHILAND_MOCK` to use real AI; the app t
 | `WUSHILAND_IMAGE_QUALITY` | Image quality, default `low`. |
 | `WUSHILAND_TODAY` | `YYYY-MM-DD` override for "today" (tests, demos). Default: today in America/New_York. |
 | `WUSHILAND_MOCK` | `1` = demo mode: canned answers and a drawn placeholder concept, no network calls. |
+| `WUSHILAND_DATABASE_URL` | Where accounts and chats are kept. Default: the `planner.db` SQLite file. Any SQLAlchemy URL works, e.g. `postgresql+psycopg://user:pass@host/planner` once hosted (install that driver too). |
+| `WUSHILAND_SECURE_COOKIES` | `1` = sign-in cookies are sent over HTTPS only. Set it when hosted behind an HTTPS proxy that talks plain HTTP to the app. |
 
-Concept images are staff inspiration only, saved to `outputs/concepts/` (git-ignored). If you give a headline or type an offer, those exact strings (offer text, dates and fine print copied from `offers.json`) are sent to the image model to draw; the model can still misspell them, so check every letter. The images carry no banner, so label them as concepts yourself.
+Concept images are staff inspiration only, saved to `outputs/concepts/` (git-ignored) and linked to the chat answer they were made from, so only the person who made one can open it. If you give a headline or type an offer, those exact strings (offer text, dates and fine print copied from `offers.json`) are sent to the image model to draw; the model can still misspell them, so check every letter. The images carry no banner, so label them as concepts yourself.

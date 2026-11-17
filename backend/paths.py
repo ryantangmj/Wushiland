@@ -21,6 +21,7 @@ else:
 
 DATA_DIR = APP_ROOT / "data"
 OUTPUT_DIR = APP_ROOT / "outputs" / "concepts"
+DB_PATH = APP_ROOT / "planner.db"  # accounts and chats; outside data/ so a build never ships anyone's account
 ENV_PATH = APP_ROOT / ".env" if FROZEN else APP_ROOT / "backend" / ".env"
 BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", APP_ROOT))
 WEB_DIR = BUNDLE_DIR / "web" if FROZEN else APP_ROOT / "frontend" / "dist"
