@@ -1,4 +1,3 @@
-import base64
 import io
 import os
 import sys
@@ -8,17 +7,18 @@ os.environ["WUSHILAND_MOCK"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import assets  # noqa: E402
 import calendars  # noqa: E402
 import concept  # noqa: E402
+import paths  # noqa: E402
 from brand import brand_check  # noqa: E402
 from context import get_day_context  # noqa: E402
 from main import app  # noqa: E402
+from support import signed_in_client  # noqa: E402
 
-client = TestClient(app)
+client = signed_in_client()
 
 
 def png(size=(400, 100), color=(0, 0, 0, 255)) -> bytes:
@@ -30,7 +30,7 @@ def png(size=(400, 100), color=(0, 0, 0, 255)) -> bytes:
 @pytest.fixture(autouse=True)
 def _tmp_assets(tmp_path, monkeypatch):
     monkeypatch.setattr(assets, "ASSETS_DIR", tmp_path / "assets")
-    monkeypatch.setattr(concept, "OUTPUT_DIR", tmp_path / "out")
+    monkeypatch.setattr(paths, "OUTPUT_DIR", tmp_path / "out")
 
 
 def upload(name="My Logo!.png", data=None, kind="logos"):
@@ -88,7 +88,7 @@ def test_concept_places_logo_and_says_so_in_the_trace():
     assert r.status_code == 200, r.text
     body = r.json()
     assert any(t["tool"] == "logo_overlay" for t in body["trace"])
-    img = Image.open(io.BytesIO(base64.b64decode(body["image"].split(",")[1]))).convert("RGB")
+    img = Image.open(io.BytesIO(client.get(body["url"]).content)).convert("RGB")
     assert img.getpixel((60, img.height - 60)) == (255, 0, 0)
 
 

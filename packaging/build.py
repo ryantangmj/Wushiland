@@ -34,10 +34,13 @@ def pyinstaller(tmp: str) -> None:
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--name", NAME, *extra,
         "--icon", str(icon),
         "--paths", str(ROOT / "backend"),
+        *[a for scripts in sorted(ROOT.glob("skills/*/scripts")) for a in ("--paths", str(scripts))],
+        "--add-data", f"{ROOT / 'skills'}{os.pathsep}skills",  # SKILL.md and references/, read at run time
         "--add-data", f"{ROOT / 'frontend/dist'}{os.pathsep}web",
         "--collect-submodules", "uvicorn",
         "--collect-data", "tzdata",  # Windows has no time zone database of its own
         "--hidden-import", "openpyxl",
+        "--hidden-import", "sqlalchemy.dialects.sqlite",  # loaded by name at run time, so PyInstaller can't see it
         "--exclude-module", "tkinter", "--exclude-module", "matplotlib", "--exclude-module", "pytest",
         "--workpath", str(Path(tmp) / "work"), "--specpath", tmp, "--distpath", str(DIST),
         str(ROOT / "backend/launcher.py"),
@@ -50,6 +53,7 @@ def package_windows() -> Path:
     (app / "outputs").mkdir(exist_ok=True)
     shutil.copy(ROOT / "packaging/START HERE.txt", app)
     (app / ".env").unlink(missing_ok=True)  # a package must never carry anyone's key
+    (app / "planner.db").unlink(missing_ok=True)  # ...or anyone's accounts and chats
     return Path(shutil.make_archive(str(DIST / f"{NAME} Windows"), "zip", DIST, NAME))
 
 

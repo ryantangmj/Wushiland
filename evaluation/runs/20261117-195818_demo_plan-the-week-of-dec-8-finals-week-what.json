@@ -1,0 +1,332 @@
+{
+  "label": "DEMO MODE (canned answer, no model call)",
+  "live": false,
+  "model": null,
+  "recorded_at": "2026-11-17T19:58:18-05:00",
+  "app_today": "2026-11-17",
+  "git_commit": "6485c92",
+  "prompt": "Plan the week of Dec 8 (finals week). What events are on that week? Then run a brand check on your promo caption.",
+  "tool_calls": [
+    {
+      "tool": "get_week_context",
+      "arguments": {
+        "start_date": "2026-12-08"
+      },
+      "result": [
+        {
+          "date": "2026-12-08",
+          "weekday": "Tuesday",
+          "school_status": {
+            "cmu": "finals",
+            "pitt": "finals"
+          },
+          "mode": "finals",
+          "season": "winter",
+          "hot_drink_flag": true,
+          "weather_class": "winter",
+          "events": [],
+          "event_dip_flag": false,
+          "catering_flag": false,
+          "rules_triggered": [
+            "hot_drink_season",
+            "weather_winter"
+          ],
+          "active_offer_ids": [
+            "keychain_10_off_2027_02"
+          ],
+          "assumptions": [
+            "weather_class is an assumption based only on the month (Dec-Feb winter, Mar-May and Sep-Nov temperate, Jun-Aug warm); it is not a forecast"
+          ],
+          "placeholder_data": false,
+          "data_notes": [
+            "CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12"
+          ]
+        },
+        {
+          "date": "2026-12-09",
+          "weekday": "Wednesday",
+          "school_status": {
+            "cmu": "finals",
+            "pitt": "finals"
+          },
+          "mode": "finals",
+          "season": "winter",
+          "hot_drink_flag": true,
+          "weather_class": "winter",
+          "events": [],
+          "event_dip_flag": false,
+          "catering_flag": false,
+          "rules_triggered": [
+            "hot_drink_season",
+            "weather_winter"
+          ],
+          "active_offer_ids": [
+            "keychain_10_off_2027_02"
+          ],
+          "assumptions": [
+            "weather_class is an assumption based only on the month (Dec-Feb winter, Mar-May and Sep-Nov temperate, Jun-Aug warm); it is not a forecast"
+          ],
+          "placeholder_data": false,
+          "data_notes": [
+            "CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12"
+          ]
+        },
+        {
+          "date": "2026-12-10",
+          "weekday": "Thursday",
+          "school_status": {
+            "cmu": "finals",
+            "pitt": "finals"
+          },
+          "mode": "finals",
+          "season": "winter",
+          "hot_drink_flag": true,
+          "weather_class": "winter",
+          "events": [],
+          "event_dip_flag": false,
+          "catering_flag": false,
+          "rules_triggered": [
+            "hot_drink_season",
+            "weather_winter"
+          ],
+          "active_offer_ids": [
+            "keychain_10_off_2027_02"
+          ],
+          "assumptions": [
+            "weather_class is an assumption based only on the month (Dec-Feb winter, Mar-May and Sep-Nov temperate, Jun-Aug warm); it is not a forecast"
+          ],
+          "placeholder_data": false,
+          "data_notes": [
+            "CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12"
+          ]
+        },
+        {
+          "date": "2026-12-11",
+          "weekday": "Friday",
+          "school_status": {
+            "cmu": "finals",
+            "pitt": "finals"
+          },
+          "mode": "finals",
+          "season": "winter",
+          "hot_drink_flag": true,
+          "weather_class": "winter",
+          "events": [],
+          "event_dip_flag": false,
+          "catering_flag": false,
+          "rules_triggered": [
+            "hot_drink_season",
+            "weather_winter"
+          ],
+          "active_offer_ids": [
+            "keychain_10_off_2027_02"
+          ],
+          "assumptions": [
+            "weather_class is an assumption based only on the month (Dec-Feb winter, Mar-May and Sep-Nov temperate, Jun-Aug warm); it is not a forecast"
+          ],
+          "placeholder_data": false,
+          "data_notes": [
+            "CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12"
+          ]
+        },
+        {
+          "date": "2026-12-12",
+          "weekday": "Saturday",
+          "school_status": {
+            "cmu": "finals",
+            "pitt": "finals"
+          },
+          "mode": "finals",
+          "season": "winter",
+          "hot_drink_flag": true,
+          "weather_class": "winter",
+          "events": [],
+          "event_dip_flag": false,
+          "catering_flag": false,
+          "rules_triggered": [
+            "hot_drink_season",
+            "weather_winter"
+          ],
+          "active_offer_ids": [
+            "keychain_10_off_2027_02"
+          ],
+          "assumptions": [
+            "weather_class is an assumption based only on the month (Dec-Feb winter, Mar-May and Sep-Nov temperate, Jun-Aug warm); it is not a forecast"
+          ],
+          "placeholder_data": false,
+          "data_notes": [
+            "CMU: Reading/exam period; exact exam days vary by course | Pitt: Reading Day Dec 5; undergrad finals Dec 7-11; term ends Dec 12"
+          ]
+        },
+        {
+          "date": "2026-12-13",
+          "weekday": "Sunday",
+          "school_status": {
+            "cmu": "finals",
+            "pitt": "break"
+          },
+          "mode": "finals",
+          "season": "winter",
+          "hot_drink_flag": true,
+          "weather_class": "winter",
+          "events": [
+            {
+              "name": "Pitt December Commencement",
+              "type": "campus_event",
+              "cmu_event": false
+            }
+          ],
+          "event_dip_flag": true,
+          "catering_flag": false,
+          "rules_triggered": [
+            "hot_drink_season",
+            "weather_winter",
+            "event_dip",
+            "event_tie_in",
+            "offseason_gap"
+          ],
+          "active_offer_ids": [
+            "keychain_10_off_2027_02"
+          ],
+          "assumptions": [
+            "weather_class is an assumption based only on the month (Dec-Feb winter, Mar-May and Sep-Nov temperate, Jun-Aug warm); it is not a forecast"
+          ],
+          "placeholder_data": false,
+          "data_notes": [
+            "CMU: Reading/exam period; exact exam days vary by course | Pitt: Winter Recess for Students; residence halls close Dec 13"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "weekday": "Monday",
+          "school_status": {
+            "cmu": "finals",
+            "pitt": "break"
+          },
+          "mode": "finals",
+          "season": "winter",
+          "hot_drink_flag": true,
+          "weather_class": "winter",
+          "events": [],
+          "event_dip_flag": false,
+          "catering_flag": false,
+          "rules_triggered": [
+            "hot_drink_season",
+            "weather_winter",
+            "offseason_gap"
+          ],
+          "active_offer_ids": [
+            "keychain_10_off_2027_02"
+          ],
+          "assumptions": [
+            "weather_class is an assumption based only on the month (Dec-Feb winter, Mar-May and Sep-Nov temperate, Jun-Aug warm); it is not a forecast"
+          ],
+          "placeholder_data": false,
+          "data_notes": [
+            "CMU: Reading/exam period; exact exam days vary by course | Pitt: Winter Recess for Students; residence halls close Dec 13"
+          ]
+        }
+      ]
+    },
+    {
+      "tool": "get_offers",
+      "arguments": {
+        "date": "2026-12-08"
+      },
+      "result": {
+        "date": "2026-12-08",
+        "active": [
+          {
+            "id": "keychain_10_off_2027_02",
+            "name": "Wushiland keychain: 10% off drinks",
+            "type": "percent_off",
+            "start": "2026-11-04",
+            "end": "2027-02-28",
+            "items": "entire drink order",
+            "mechanic": "Flash your Wushiland Boba keychain and get 10% off your entire drink order",
+            "locations": "not stated on the graphic",
+            "time_window": null,
+            "fine_print": [],
+            "source": "Client keychain graphic, received Nov 4, 2026",
+            "confirmed": false,
+            "notes": "The graphic says 'Valid now through February 28, 2027' with no start date, so start is the day the graphic was received. HQ must confirm the start date, locations and any fine print."
+          }
+        ],
+        "upcoming": [],
+        "recent_past": [
+          {
+            "id": "matcha_launch_voucher",
+            "name": "Launch Weekend Exclusive: free-drink voucher with any Matcha Series drink",
+            "type": "voucher_next_visit",
+            "start": "2026-10-30",
+            "end": "2026-11-01",
+            "items": "any Matcha Series drink",
+            "mechanic": "Buy any Matcha Series drink, get a voucher for a FREE one on your next visit",
+            "locations": "not stated on the graphics",
+            "time_window": null,
+            "fine_print": [],
+            "source": "HQ Matcha Series relaunch graphics (4 files), received Oct 30, 2026",
+            "confirmed": true,
+            "notes": "No fine print appears on the graphics. HQ must confirm voucher terms (redemption window, expiry, toppings, locations) before any copy repeats them."
+          },
+          {
+            "id": "matcha_bogo_2026_02_27",
+            "name": "Matcha BOGO, one day only",
+            "type": "bogo",
+            "start": "2026-02-27",
+            "end": "2026-02-27",
+            "items": "matcha drink (exact item not readable in the screenshot)",
+            "mechanic": "BOGO; the discount applies to the lower-priced drink",
+            "locations": "all locations, in-store only",
+            "time_window": null,
+            "fine_print": [
+              "Toppings are not included and are charged (text partly cut off in the screenshot)",
+              "The discount applies to the lower-priced drink",
+              "Cannot be combined with other promotions (text partly cut off)",
+              "Available while supplies last"
+            ],
+            "source": "Instagram post, 24 Feb 2026, caption \"Matcha Time!\"",
+            "confirmed": false,
+            "notes": "Headline and date line are blurred in the screenshot. The date matches the middle Friday in the client's sales list."
+          },
+          {
+            "id": "b2g1_happy_hour_2025_12",
+            "name": "Happy Hour: Buy 2 Get 1 FREE",
+            "type": "b2g1",
+            "start": "2025-12-01",
+            "end": "2025-12-12",
+            "items": "drinks (toppings not included)",
+            "mechanic": "Buy 2, get 1 free; the lowest-priced drink is free",
+            "locations": "Pittsburgh only",
+            "time_window": "Monday-Friday, 5:00 PM-8:00 PM",
+            "fine_print": [
+              "Topping not included",
+              "Valid only at Pittsburgh",
+              "Cannot be combined with other promotions",
+              "Lowest-priced drink will be free"
+            ],
+            "source": "Instagram post, 2 Dec 2025",
+            "confirmed": true,
+            "notes": null
+          },
+          {
+            "id": "taro_bogo_2026_04_17",
+            "name": "Taro BOGO",
+            "type": "bogo",
+            "start": "2026-04-17",
+            "end": "2026-04-17",
+            "items": "taro drink (exact item unknown)",
+            "mechanic": "BOGO (terms unknown)",
+            "locations": "unknown",
+            "time_window": null,
+            "fine_print": [],
+            "source": "Inferred from the middle date of the client's Taro BOGO sales list (Apr 3 - May 1, 2026); no graphic seen",
+            "confirmed": false,
+            "notes": "Date is inferred. Confirm with the client."
+          }
+        ]
+      }
+    }
+  ],
+  "final_answer": "WEEK OF Tue Dec 8, 2026  |  Mode: finals\nKey flags: finals period at CMU and Pitt (exact exam days vary by course); hot drinks [rule: hot_drink_season]; winter weather class (assumption) [rule: weather_winter]; no events on file\n\n| Day | Channel | Post idea | Why (rules) |\n|---|---|---|---|\n| Tue 12/8 | Instagram | \"Finals fuel\" - hot milk tea next to a stack of notes | Finals mode; [rule: hot_drink_season] |\n| Wed 12/9 | Story only | \"Study spot check-in\": shop seating and hours (non-promo) | Non-promo mix to reduce fatigue |\n| Thu 12/10 | Email | \"You've got this\" finals email featuring hot drinks | [rule: hot_drink_season] |\n| Fri 12/11 | Instagram | Warm drink close-up, cozy winter mood (resemble HQ style) | [rule: weather_winter] (assumption) |\n| Sat 12/12 | Story only | Encouragement poll: \"How many finals left?\" | Engagement, non-promo |\n| Sun 12/13 | No post | Rest day | Fatigue limit |\n| Mon 12/14 | Instagram | \"Last stretch\" post + reminder that winter break hours are coming (if hours change) | Break per the calendar [rule: offseason_gap] |\n\n**Email idea:** Subjects: \"Finals week? We've got your hot tea\" / \"A warm break from studying\". Send time: test 11 AM vs 8 PM - no data yet.\n**Promo idea:** None on file. A finals offer would need its terms supplied [rule: offer_must_be_on_file].\n**Draft copy:**\n1. \"Finals week mode: on. Grab a hot milk tea and keep going 📚\"\n   Why this works: Matches the student mood during finals and keeps the voice casual.\n2. \"Need a break from the library? Our seats (and our hot drinks) are here.\"\n   Why this works: Positions the shop as a study break without any offer.\n3. \"Almost there. Treat yourself to something warm.\"\n   Why this works: Encouraging, brief, and features a hot drink.\n\n**HQ approval:**\n- All captions and the finals email\n- Any change to holiday or break hours\n**Assumptions to confirm:**\n- Finals dates are approximate in the calendar (approximate = true) - confirm exam days\n- Posting volume (3-5 feed posts or emails a week) is a general guideline from public advice, not client data\n- weather_class \"winter\" is an assumption based on month\n\n---\n*Demo mode: canned example answer. Context cards in the panel below are real.*"
+}

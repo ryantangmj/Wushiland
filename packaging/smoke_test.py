@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import base64
+import http.cookiejar
 import json
 import os
 import subprocess
@@ -15,13 +15,18 @@ from pathlib import Path
 DIST = Path(__file__).resolve().parent.parent / "dist"
 MAC = sys.platform == "darwin"
 URL = "http://localhost:8765"
+BROWSER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))  # keeps the sign-in
+
+
+def fetch(path: str, body: dict | None = None) -> bytes:
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(URL + path, data, {"Content-Type": "application/json"})
+    with BROWSER.open(req, timeout=30) as r:
+        return r.read()
 
 
 def call(path: str, body: dict | None = None) -> dict:
-    data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(URL + path, data, {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    return json.loads(fetch(path, body))
 
 
 def main() -> None:
@@ -42,17 +47,20 @@ def main() -> None:
 
         with urllib.request.urlopen(URL + "/", timeout=30) as r:
             assert b"root" in r.read(), "the page did not load"
+        assert call("/api/auth/status")["needs_setup"] is True, "a fresh install must start with no accounts"
+        assert call("/api/auth/setup", {"username": "smoke", "password": "smoke-test-1"})["user"]["is_admin"]
         assert call("/api/offers")["today"], "time zones failed"
         assert len(call("/api/rules")["rules"]) >= 16, "starter data missing"
         assert call("/api/assets")["logos"], "logos missing"
 
         made = call("/api/concept-image", {"post_idea": "Warm tea", "logo": "wordmark_black.png"})
         assert any(t["tool"] == "logo_overlay" for t in made["trace"]), made["trace"]
-        assert base64.b64decode(made["image"].split(",")[1]), "no image"
+        assert fetch(made["url"]).startswith(b"\x89PNG"), "no image"
 
         root = home / "Wushiland Planner" if MAC else exe.parent
         assert list((root / "outputs/concepts").glob("*.png")), f"no saved image in {root}"
         assert (root / "data/rules.json").is_file(), f"no data in {root}"
+        assert (root / "planner.db").is_file(), f"no database in {root}"
 
         call("/api/quit", {"confirm": True})
         app.wait(timeout=15)

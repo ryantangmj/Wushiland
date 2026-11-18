@@ -5,10 +5,10 @@ Never final art. The model writes a text-free image prompt; code checks it.
 
 from __future__ import annotations
 
-import base64
 import io
 import json
 import re
+import uuid
 from datetime import date, datetime
 from pathlib import Path
 
@@ -20,10 +20,10 @@ import image_gen
 import brand
 import llm
 import paths
+import skills
 from context import DATA_DIR, get_day_context, today
 from offers import OFFER_WORDS, offer_by_id, offer_status
 
-OUTPUT_DIR = paths.OUTPUT_DIR
 SIZES = {"portrait": "1024x1536", "landscape": "1536x1024", "square": "1024x1024"}
 FORMAT_WORDS = {"portrait": "portrait 9:16", "landscape": "landscape 16:9", "square": "square 1:1"}
 STYLE_SECTIONS = {  # visual_guide.md sections
@@ -171,24 +171,8 @@ def with_text(prompt: str, strings: list[tuple[str, str]]) -> str:
 
 # ---------- prompt writer ----------
 
-WRITER_INSTRUCTIONS = """You write image prompts for CONCEPT sketches that give Wushiland store staff inspiration. \
-The visual guide above is your only style source.
-
-Return ONLY a JSON object with exactly these keys:
-{"image_prompt": str, "text_to_add_later": [str], "hq_approval_items": [str]}
-
-Rules for image_prompt:
-- Follow the template in section 8 of the guide exactly (Concept image for staff inspiration / Style / Format / \
-Scene / Drinks / Props and setting / Composition / Lighting and mood / Constraints).
-- It must contain NO text, letters, numbers, logos, people or hands to be drawn. Never mention any price, \
-discount, offer, date, weekday, headline wording or caption wording, and never write phrases such as "text that \
-says". Leave clear empty space for the headline, offer and logo, and say so in Composition.
-- Show plain unprinted clear cups. Do not name drinks that are not on the HQ menu; describe drinks by color and layers.
-- Describe the scene in visual terms only. Do not repeat the post idea or caption word for word.
-- Use the seasonal hook (warm drinks, a hint of steam) only if the request says hot-drink season is on.
-text_to_add_later: the strings staff will add in Canva (headline idea, offer text and dates exactly as in the offer \
-record if one is given, fine print only if the record has it). hq_approval_items: what must be checked before use (always \
-include the graphic itself; include offer terms and fine print when an offer is involved)."""
+SKILL = skills.load("concept-image")
+WRITER_INSTRUCTIONS = SKILL.instructions  # follows the template in data/visual_guide.md section 8
 
 
 def _extract_json(text: str) -> dict:
@@ -296,10 +280,12 @@ def _mock_image(style: str, fmt: str, size: str, first_line: str, strings: list[
     return img
 
 
-def _to_data_url(img: Image.Image) -> tuple[str, bytes]:
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), buf.getvalue()
+def _save_png(img: Image.Image) -> str:
+    """Save to outputs/concepts/ and return the file name. A random suffix keeps names unique across users."""
+    paths.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    name = f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:12]}.png"
+    img.save(paths.OUTPUT_DIR / name, format="PNG")
+    return name
 
 
 def _resolve_offer(req: dict, day: date, warnings: list[str]) -> tuple[dict | None, dict | None]:
@@ -333,14 +319,7 @@ def _validate_blocks(blocks: list[dict]) -> None:
 
 # ---------- suggested text ----------
 
-SUGGEST_INSTRUCTIONS = """You write the short text that goes ON a Wushiland social-media graphic. Voice: friendly, \
-warm, casual, short. Use the brand guide and sample posts only for voice; never copy a sample caption.
-Return ONLY JSON: {"blocks": [{"label": "Headline", "text": "..."}, ...]}
-- Labels allowed: Headline (max 40 characters), Subheading (max 60), Call to action (max 30). Use 1 to 3 blocks; \
-the Headline is required.
-- Do NOT write prices, discounts, deals, offers, dates, weekdays or numbers: those are added by code from the offer \
-record. No health claims, no competitor mentions, no hashtags, no emoji.
-- Fit the post idea and caption, and the season only if the request says hot-drink season is on."""
+SUGGEST_INSTRUCTIONS = SKILL.reference("suggest-text.md")
 
 
 def _mock_suggestions() -> list[dict]:
@@ -441,9 +420,6 @@ def make_concept(req: dict) -> dict:
         trace.append({"tool": "logo_overlay", "arguments": {"logo": req["logo"], "position": req["logo_position"]},
                       "result": "placed by code, unaltered; the logo file was not sent to the image model"})
 
-    data_url, png_bytes = _to_data_url(img.convert("RGB"))
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUTPUT_DIR / f"{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.png").write_bytes(png_bytes)
-
-    return {"image": data_url, "image_prompt": prompt, "style": req["style"], "format": req["format"], "size": size,
+    filename = _save_png(img.convert("RGB"))
+    return {"filename": filename, "image_prompt": prompt, "style": req["style"], "format": req["format"], "size": size,
             "watermarked": False, "warnings": warnings, "trace": trace}

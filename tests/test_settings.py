@@ -6,13 +6,13 @@ os.environ["WUSHILAND_MOCK"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
 
 import llm  # noqa: E402
 import paths  # noqa: E402
 from main import app  # noqa: E402
+from support import signed_in_client  # noqa: E402
 
-client = TestClient(app)
+client = signed_in_client()
 KEY = "sk-test-1234567890abcdefghij"
 
 
@@ -33,7 +33,7 @@ def save(**body):
 def test_the_app_starts_unconfigured_and_says_so(monkeypatch):
     monkeypatch.setenv("WUSHILAND_MOCK", "0")
     assert client.get("/api/health").json()["configured"] is False
-    r = client.post("/api/chat", json={"messages": [{"role": "user", "content": "hi"}]})
+    r = client.post("/api/chat", json={"message": "hi"})
     assert r.status_code == 503 and "AI settings" in r.json()["detail"]
 
 

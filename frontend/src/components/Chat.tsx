@@ -46,7 +46,7 @@ export default function Chat({ messages, loading, onSend }: Props) {
         )}
         <div className="mx-auto flex max-w-5xl flex-col gap-4">
           {messages.map((m, i) => (
-            <MessageBubble key={i} message={m} conceptBusy={conceptBusy} setConceptBusy={setConceptBusy} />
+            <MessageBubble key={m.id ?? `unsaved-${i}`} message={m} conceptBusy={conceptBusy} setConceptBusy={setConceptBusy} />
           ))}
           {loading && (
             <div className="self-start rounded-2xl bg-white px-4 py-3 text-gray-500 shadow-sm">

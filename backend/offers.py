@@ -39,8 +39,19 @@ def offer_status(offer: dict, d: date) -> str:
 
 
 def get_offers(d: date | str) -> dict:
-    """Offers by status for date d. `recent_past` = ended within the last 365 days (history only, never current).
-    Every record keeps its `confirmed` flag."""
+    """Agent tool: the offers on file in data/offers.json, sorted by status for date d.
+
+    The model must call this before writing any promotion copy, and may only promote an offer that is active or
+    upcoming here (or whose terms the user typed). The offer guard in agent.py enforces that.
+
+    Args:
+        d: the date the post is for (date or YYYY-MM-DD).
+
+    Returns:
+        {"active": [...], "upcoming": [...], "recent_past": [...]}. Each offer record keeps its id, mechanic,
+        items, start, end, fine_print and confirmed flag. recent_past means ended within the last 365 days:
+        history only, never a current offer.
+    """
     if isinstance(d, str):
         d = date.fromisoformat(d)
     out: dict[str, list] = {"active": [], "upcoming": [], "recent_past": []}

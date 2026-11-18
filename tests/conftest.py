@@ -1,9 +1,13 @@
+import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 
+# Tests never touch the real planner.db: one throwaway database for the whole run, set before anything opens one.
+os.environ["WUSHILAND_DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp()) / 'test.db'}"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 import context  # noqa: E402

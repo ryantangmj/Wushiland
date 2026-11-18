@@ -9,8 +9,8 @@ import os
 import re
 
 import llm
+import skills
 from context import DATA_DIR
-from prompts import BRAND_REWRITE_PROMPT
 
 # Style preferences: reported, but they don't fail the check. The client treats these as guidelines.
 GUIDELINE_CHECKS = {"corporate_tone", "shouting"}
@@ -68,7 +68,20 @@ def rule_check(text: str) -> list[dict]:
 
 
 def brand_check(text: str, rewrite: bool = True) -> dict:
-    """Tool: run rule-based checks; if anything fails and we are live, ask the LLM for a rewrite."""
+    """Agent tool: check a draft against the brand guide, then suggest a fixed version.
+
+    Code decides what is wrong (regex checks for health claims, competitor mentions, prices or deals, personal
+    data, corporate tone and shouting). Only if a check fails and demo mode is off does the model rewrite the
+    wording, using the brand-check skill's prompt.
+
+    Args:
+        text: the draft to check.
+        rewrite: False skips the AI rewrite and returns the rule results only.
+
+    Returns:
+        {"text", "passed", "issues": [{"check", "message", "matches", "level": "must" | "guideline"}],
+        "checked_against", "suggested_rewrite", "rewrite_source"}. passed is False only for "must" issues.
+    """
     issues = rule_check(text)
     result: dict = {
         "text": text,
@@ -83,7 +96,7 @@ def brand_check(text: str, rewrite: bool = True) -> dict:
         issue_lines = "\n".join(f"- {i['check']}: {i['message']} (found: {', '.join(i['matches'])})" for i in issues)
         try:
             result["suggested_rewrite"] = llm.complete(
-                BRAND_REWRITE_PROMPT.format(brand_guide=guide),
+                skills.load("brand-check").instructions.format(brand_guide=guide),
                 f"Draft:\n{text}\n\nIssues found by the rule-based check:\n{issue_lines}",
             )
             result["rewrite_source"] = "LLM rewrite"

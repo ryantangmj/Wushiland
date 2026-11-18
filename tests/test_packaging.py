@@ -7,13 +7,13 @@ os.environ["WUSHILAND_MOCK"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
 
 import launcher  # noqa: E402
 import paths  # noqa: E402
 from main import app  # noqa: E402
+from support import signed_in_client  # noqa: E402
 
-client = TestClient(app)
+client = signed_in_client()
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def test_demo_mode_works_with_no_key_and_is_remembered(settings_file):
     health = client.get("/api/health").json()
     assert health["configured"] is True and health["mock_mode"] is True
     assert "WUSHILAND_MOCK=1" in settings_file.read_text()
-    r = client.post("/api/chat", json={"messages": [{"role": "user", "content": "Plan the week of Nov 16"}]})
+    r = client.post("/api/chat", json={"message": "Plan the week of Nov 16"})
     assert r.status_code == 200
     client.put("/api/settings/demo", json={"on": False})
     assert client.get("/api/health").json()["configured"] is False
@@ -43,7 +43,7 @@ def test_demo_mode_works_with_no_key_and_is_remembered(settings_file):
     "Suggest ways to celebrate Asian culture and give back to the Pittsburgh community this season.",
 ])
 def test_every_new_starter_prompt_has_a_demo_answer(prompt):
-    body = client.post("/api/chat", json={"messages": [{"role": "user", "content": prompt}]}).json()
+    body = client.post("/api/chat", json={"message": prompt}).json()
     assert "Draft copy:" in body["answer"] and body["trace"]
     assert "starter prompts" not in body["answer"]
 

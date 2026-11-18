@@ -12,14 +12,34 @@ export interface TraceItem {
 }
 
 export interface DisplayMessage extends ChatMessage {
+  id?: number; // set once the server has saved the message
   trace?: TraceItem[];
+  images?: SavedImage[];
   error?: boolean;
 }
 
+export interface Conversation {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ChatResponse {
+  conversation: Conversation;
+  user_message_id: number;
+  message_id: number;
   answer: string;
   trace: TraceItem[];
   placeholder_data_active: boolean;
+}
+
+export interface User {
+  id: string;
+  username: string;
+  is_admin: boolean;
+  must_change_password: boolean;
+  created_at: string;
 }
 
 export interface Health {
@@ -41,30 +61,82 @@ export interface Rule {
   level?: RuleLevel;
 }
 
-// In the packaged app one server provides both the page and the API, so paths stay relative.
-const API_BASE = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
+// Paths stay relative: the packaged app serves the page and the API together, and in development Vite forwards
+// /api to the backend (vite.config.ts), so the sign-in cookie is always same-origin.
+const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 const OFFLINE = "Can't reach the planner. Is its window still open?";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+let onSignedOut: () => void = () => undefined;
+/** Called when the server says the sign-in has ended (expired, signed out elsewhere, account removed). */
+export function setSignedOutHandler(fn: () => void) {
+  onSignedOut = fn;
+}
+
+async function send(path: string, init?: RequestInit): Promise<{ res: Response; body: Record<string, unknown> }> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, init);
+    res = await fetch(`${API_BASE}${path}`, { credentials: "include", ...init });
   } catch {
     throw new Error(OFFLINE);
   }
   const body = await res.json().catch(() => ({}));
+  if (res.status === 401 && !path.startsWith("/api/auth/")) onSignedOut();
+  return { res, body };
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const { res, body } = await send(path, init);
   if (!res.ok) {
     throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`);
   }
   return body as T;
 }
 
-export const sendChat = (messages: ChatMessage[]) =>
-  request<ChatResponse>("/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages }),
-  });
+const json = (method: string, data: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(data),
+});
+
+// ---------- sign-in and accounts ----------
+
+export const getAuthStatus = () => request<{ needs_setup: boolean; user: User | null }>("/api/auth/status");
+export const setupAdmin = (username: string, password: string) =>
+  request<{ user: User }>("/api/auth/setup", json("POST", { username, password }));
+export const signIn = (username: string, password: string) =>
+  request<{ user: User }>("/api/auth/login", json("POST", { username, password }));
+export const signOut = () => request<{ signed_out: boolean }>("/api/auth/logout", { method: "POST" });
+export const changePassword = (current_password: string, new_password: string) =>
+  request<{ user: User }>("/api/auth/password", json("POST", { current_password, new_password }));
+
+export const getUsers = () => request<{ users: User[] }>("/api/users");
+export const createUser = (username: string, password: string, is_admin: boolean) =>
+  request<User>("/api/users", json("POST", { username, password, is_admin }));
+export const resetUserPassword = (id: string, password: string) =>
+  request<User>(`/api/users/${encodeURIComponent(id)}/password`, json("POST", { password }));
+export const deleteUser = (id: string) => request<{ removed: string }>(`/api/users/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+// ---------- chats ----------
+
+export interface SavedMessage {
+  id: number;
+  role: Role;
+  content: string;
+  trace: TraceItem[];
+  created_at: string;
+  images: SavedImage[];
+}
+
+/** Ask a question. With no conversationId the server starts a new chat and returns it. */
+export const sendChat = (conversationId: string | null, message: string) =>
+  request<ChatResponse>("/api/chat", json("POST", { conversation_id: conversationId, message }));
+export const getConversations = () => request<{ conversations: Conversation[] }>("/api/conversations");
+export const getConversation = (id: string) =>
+  request<Conversation & { messages: SavedMessage[] }>(`/api/conversations/${encodeURIComponent(id)}`);
+export const renameConversation = (id: string, title: string) =>
+  request<Conversation>(`/api/conversations/${encodeURIComponent(id)}`, json("PATCH", { title }));
+export const deleteConversation = (id: string) =>
+  request<{ removed: string }>(`/api/conversations/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 export type ConceptStyle = "hq_zen" | "local_bold" | "dark_premium" | "bright_studio" | "campus_pitt" | "campus_cmu";
 export type ConceptFormat = "portrait" | "landscape" | "square";
@@ -86,6 +158,7 @@ interface OfferFields {
 }
 
 export interface ConceptRequest extends OfferFields {
+  message_id: number | null;
   post_idea: string;
   caption: string | null;
   text_blocks: TextBlock[];
@@ -106,8 +179,12 @@ export interface SuggestResponse {
   warnings: string[];
 }
 
-export interface ConceptResponse {
-  image: string;
+/** A concept image saved on the server. `url` is only readable by the person who made it. */
+export interface SavedImage {
+  id: string;
+  url: string;
+  message_id: number | null;
+  created_at: string;
   image_prompt: string;
   style: string;
   format: string;
@@ -125,19 +202,11 @@ export interface Offer {
   confirmed: boolean;
 }
 
+export const imageUrl = (img: SavedImage) => `${API_BASE}${img.url}`;
+
 /** Concept errors carry `message` (503) or `detail` (400, 422, 502); show whichever the server sent. */
 async function conceptPost<T>(path: string, req: unknown): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req),
-    });
-  } catch {
-    throw new Error(OFFLINE);
-  }
-  const body = await res.json().catch(() => ({}));
+  const { res, body } = await send(path, json("POST", req));
   if (!res.ok) {
     const msg = body.message ?? body.detail;
     throw new Error(typeof msg === "string" ? `${msg} (${res.status})` : `Request failed (${res.status})`);
@@ -145,7 +214,7 @@ async function conceptPost<T>(path: string, req: unknown): Promise<T> {
   return body as T;
 }
 
-export const makeConcept = (req: ConceptRequest) => conceptPost<ConceptResponse>("/api/concept-image", req);
+export const makeConcept = (req: ConceptRequest) => conceptPost<SavedImage>("/api/concept-image", req);
 export const suggestConceptText = (req: SuggestRequest) => conceptPost<SuggestResponse>("/api/concept-text", req);
 
 export const getOffers = () => request<{ today: string; offers: Offer[] }>("/api/offers");
