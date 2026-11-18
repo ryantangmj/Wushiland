@@ -1,12 +1,21 @@
 import { imageUrl, type SavedImage } from "../api";
 import DecisionPanel from "./DecisionPanel";
 
-/** One saved concept image, with its prompt and warnings. Shown under the chat answer it was made from. */
-export default function ConceptImage({ image }: { image: SavedImage }) {
+/** One saved concept image, with its prompt and warnings. Shown under the chat answer it was made from.
+ * scrollOnLoad: the image was just generated, so bring it into view once it has loaded (and has its real height). */
+export default function ConceptImage({ image, scrollOnLoad = false }: { image: SavedImage; scrollOnLoad?: boolean }) {
   const src = imageUrl(image);
   return (
     <div className="mt-3 text-sm">
-      <img src={src} alt="Concept image for inspiration" className="max-h-[32rem] rounded border border-boba-200" />
+      {scrollOnLoad && <p className="mb-1 font-medium text-green-700">Concept ready</p>}
+      <img
+        src={src}
+        alt="Concept image for inspiration"
+        className="max-h-[32rem] rounded border border-boba-200"
+        onLoad={(e) => {
+          if (scrollOnLoad) e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }}
+      />
       <a
         href={src}
         download={`wushiland-concept-${image.style}-${image.format}.png`}

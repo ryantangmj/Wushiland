@@ -26,3 +26,9 @@ ENV_PATH = APP_ROOT / ".env" if FROZEN else APP_ROOT / "backend" / ".env"
 BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", APP_ROOT))
 WEB_DIR = BUNDLE_DIR / "web" if FROZEN else APP_ROOT / "frontend" / "dist"
 STARTER_DIR = BUNDLE_DIR / "starter_data"  # Mac only: copied to DATA_DIR on first run
+SKILLS_DIR = BUNDLE_DIR / "skills" if FROZEN else APP_ROOT / "skills"  # read-only: ships with the app, not with data
+
+# Each skill's scripts/ holds modules imported by name (import agent, brand, concept), so put them on the path.
+for _scripts in sorted(SKILLS_DIR.glob("*/scripts")):
+    if str(_scripts) not in sys.path:
+        sys.path.append(str(_scripts))

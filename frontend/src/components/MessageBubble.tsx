@@ -37,6 +37,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 export default function MessageBubble({ message, conceptBusy, setConceptBusy }: Props) {
   const [images, setImages] = useState<SavedImage[]>(message.images ?? []);
+  const [freshImageId, setFreshImageId] = useState<SavedImage["id"] | null>(null); // just generated: scroll to it
   if (message.role === "user") {
     return (
       <div className="max-w-[80%] self-end whitespace-pre-wrap rounded-2xl bg-boba-600 px-4 py-3 text-black">
@@ -61,18 +62,22 @@ export default function MessageBubble({ message, conceptBusy, setConceptBusy }: 
         {draft && <CopyButton text={draft} label="Copy draft" />}
         <CopyButton text={message.content} label="Copy all" />
       </div>
-      {images.map((img) => (
-        <ConceptImage key={img.id} image={img} />
-      ))}
       {draft && (
         <ConceptForm
           draft={draft}
           messageId={message.id}
           busy={conceptBusy}
           setBusy={setConceptBusy}
-          onCreated={(img) => setImages((prev) => [...prev, img])}
+          onCreated={(img) => {
+            setFreshImageId(img.id);
+            setImages((prev) => [...prev, img]);
+          }}
         />
       )}
+      {/* Below the form, so a new image appears right under the Generate button instead of off-screen above it. */}
+      {images.map((img) => (
+        <ConceptImage key={img.id} image={img} scrollOnLoad={img.id === freshImageId} />
+      ))}
       <DecisionPanel trace={message.trace ?? []} />
     </div>
   );

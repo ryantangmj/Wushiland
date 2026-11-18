@@ -1,7 +1,13 @@
-"""LLM loop with function calling, plus mock mode.
+"""The content-planner agent: an LLM tool-calling loop, code guardrails, and demo (mock) mode.
 
-Every tool call and its result is recorded in `trace` so the UI can show
-"How this was decided".
+How a turn works:
+1. generate(): the model gets the SKILL.md system prompt, the few-shot examples and the chat, plus 6 tools
+   (TOOL_SCHEMAS). It decides which tools to call; code runs them (execute_tool) and returns the results, for up
+   to MAX_TOOL_ROUNDS rounds, until the model answers in text.
+2. guard(): code guardrails check that answer. The offer guard regenerates (then falls back) if the draft
+   promotes an offer that is not on file; the citation check strips rule/offer ids the turn never looked up.
+
+Every tool call, result and guardrail action is recorded in `trace`, which the UI shows as "How this was decided".
 """
 
 from __future__ import annotations
@@ -12,10 +18,15 @@ import re
 from datetime import date, timedelta
 
 import llm
+import skills
 from brand import brand_check
-from context import DATA_DIR, get_day_context, get_week_context, list_rules, load_rules, parse_date, today
+from context import DATA_DIR, get_day_context, get_events, get_week_context, list_rules, load_rules, parse_date, today
 from offers import OFFER_WORDS, get_offers, load_offers
-from prompts import FEW_SHOT, MOCK_ANSWERS, MOCK_NOTE, SYSTEM_PROMPT
+
+SKILL = skills.load("content-planner")
+FEW_SHOT: list[dict] = json.loads(SKILL.reference("few-shot.json"))  # teaches the trap behaviors; no tool calls
+MOCK_ANSWERS: dict[str, str] = SKILL.references("mock-answers")  # demo mode; keyed by file name
+MOCK_NOTE = "\n\n---\n*Demo mode: canned example answer. Context cards in the panel below are real.*"
 
 MAX_TOOL_ROUNDS = 8
 
@@ -74,6 +85,11 @@ def _citable_offer_ids(on_date: date, trace: list[dict]) -> set[str]:
     return ids
 
 
+def user_supplied_offer(user_messages: list[str]) -> bool:
+    """True if a user message names an offer together with its terms (a day, date or number)."""
+    return any(OFFER_WORDS.search(m) and _TERMS_HINT.search(m) for m in user_messages)
+
+
 def unsupported_offer(answer: str, user_messages: list[str], trace: list[dict] | None = None,
                       on_date: date | None = None) -> bool:
     """True if the Draft copy states or implies an offer that is neither supplied by the user nor cited as
@@ -82,7 +98,7 @@ def unsupported_offer(answer: str, user_messages: list[str], trace: list[dict] |
     draft = draft_copy_text(answer)
     if not draft:
         return False
-    if any(OFFER_WORDS.search(m) and _TERMS_HINT.search(m) for m in user_messages):
+    if user_supplied_offer(user_messages):
         return False
     known = {o["id"] for o in load_offers()["offers"]}
     cited = {i for i in _OFFER_CITATION.findall(answer) if i in known}
@@ -168,6 +184,22 @@ TOOL_SCHEMAS = [
     {
         "type": "function",
         "function": {
+            "name": "get_events",
+            "description": "Local events and imported school periods on file for a date range (default 7 days, max 62). "
+                           "Use it for 'what's happening' questions or to look ahead; plan weeks with get_week_context.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "start_date": _DATE_PARAM,
+                    "days": {"type": "integer", "description": "Number of days to cover, 1 to 62. Default 7."},
+                },
+                "required": ["start_date"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "list_rules",
             "description": "Return the client business rules (id, description; added: true marks rules added by the team).",
             "parameters": {"type": "object", "properties": {}},
@@ -199,16 +231,28 @@ TOOL_SCHEMAS = [
 
 
 def mock_mode() -> bool:
+    """True in demo mode (WUSHILAND_MOCK=1): canned answers, no model calls. Tool calls are still real."""
     return os.getenv("WUSHILAND_MOCK") == "1"
 
 
 def execute_tool(name: str, args: dict) -> object:
-    """Run one tool. Errors are returned as data so the model (and the trace) can see them."""
+    """Run one tool the model asked for, with the arguments it chose.
+
+    Args:
+        name: a tool name from TOOL_SCHEMAS.
+        args: the model's arguments, already parsed from JSON.
+
+    Returns:
+        The tool's result. Errors (unknown tool, missing or bad argument) are returned as {"error": ...} instead of
+        raised, so the model can see the problem and try again, and the trace shows it.
+    """
     try:
         if name == "get_day_context":
             return get_day_context(args["date"])
         if name == "get_week_context":
             return get_week_context(args["start_date"])
+        if name == "get_events":
+            return get_events(args["start_date"], args.get("days", 7))
         if name == "list_rules":
             return list_rules()
         if name == "get_offers":
@@ -222,16 +266,17 @@ def execute_tool(name: str, args: dict) -> object:
         return {"error": f"Unknown tool '{name}'"}
     except KeyError as e:
         return {"error": f"Missing argument {e} for tool '{name}'"}
-    except ValueError as e:
+    except (TypeError, ValueError) as e:
         return {"error": str(e)}
 
 
 def build_system_prompt() -> str:
+    """SKILL.md filled in with today's date, the rules, the brand guide and the sample posts."""
     rule_summary = "\n".join(
         f"- {r['id']} ({r.get('level', 'guideline')}): {r['description']}" + (" [added by the team]" if r.get("added") else "")
         for r in load_rules()["rules"]
     )
-    return SYSTEM_PROMPT.format(
+    return SKILL.instructions.format(
         today=today().isoformat(),
         rule_summary=rule_summary,
         sample_posts=(DATA_DIR / "sample_posts.md").read_text(encoding="utf-8"),
@@ -239,18 +284,37 @@ def build_system_prompt() -> str:
     )
 
 
-def run(messages: list[dict]) -> tuple[str, list[dict]]:
-    """messages: client-held history of {role, content}. Returns (answer, trace)."""
+def run(messages: list[dict], guardrails: bool = True) -> tuple[str, list[dict]]:
+    """One chat turn: the model plans with tools, then code guardrails check the answer.
+
+    Args:
+        messages: the chat so far, as [{"role": "user" | "assistant", "content": str}], ending with the user's message.
+        guardrails: False skips guard() and returns the model's raw answer. Only the evaluation uses this; the
+            app always runs with guardrails on.
+
+    Returns:
+        (answer, trace). trace lists every tool call ({"tool", "arguments", "result"}) and guardrail action.
+    """
     if mock_mode():
         return run_mock(messages)
+    convo, answer, trace = generate(messages)
+    return (guard(convo, messages, answer, trace) if guardrails else answer), trace
 
+
+def generate(messages: list[dict]) -> tuple[list[dict], str, list[dict]]:
+    """The tool-calling loop with no guardrails on the result.
+
+    Returns:
+        (convo, raw_answer, trace): the full conversation sent to the model (needed by guard() to regenerate),
+        the model's final text, and the tool calls it made.
+    """
     convo: list[dict] = [{"role": "system", "content": build_system_prompt()}, *FEW_SHOT, *messages]
     trace: list[dict] = []
 
     for _ in range(MAX_TOOL_ROUNDS):
         reply = llm.chat(convo, TOOL_SCHEMAS)
         if not reply["tool_calls"]:
-            return _finish(convo, messages, (reply["content"] or "").strip(), trace), trace
+            return convo, (reply["content"] or "").strip(), trace
         convo.append({
             "role": "assistant",
             "content": reply["content"],
@@ -272,11 +336,19 @@ def run(messages: list[dict]) -> tuple[str, list[dict]]:
     # Safety cap reached: ask for a final answer with no more tools.
     convo.append({"role": "user", "content": "Tool limit reached. Answer now using only the tool results above."})
     reply = llm.chat(convo)
-    return _finish(convo, messages, (reply["content"] or "").strip(), trace), trace
+    return convo, (reply["content"] or "").strip(), trace
 
 
-def _finish(convo: list[dict], messages: list[dict], answer: str, trace: list[dict]) -> str:
-    """Backstops on the model's final answer: offer guard first, then citation check."""
+def guard(convo: list[dict], messages: list[dict], answer: str, trace: list[dict]) -> str:
+    """Code guardrails on the model's final answer. Appends what they did to trace.
+
+    1. Offer guard: if the Draft copy states or implies an offer that is not on file and not supplied by the user,
+       ask the model once to redo it; if it still does, use a fixed "which offer?" reply.
+    2. Citation check: remove [rule: id] and [offer: id] citations that do not exist or were not looked up this turn.
+
+    Returns:
+        The answer to show the user.
+    """
     user_texts = [m["content"] for m in messages if m["role"] == "user"]
     if unsupported_offer(answer, user_texts, trace):
         trace.append({"tool": "offer_guard", "arguments": {}, "result": "triggered"})
@@ -314,7 +386,7 @@ def run_mock(messages: list[dict]) -> tuple[str, list[dict]]:
 
     if "check" in q and "draft" in q:
         result = _mock_call(trace, "brand_check", text=_draft_after_colon(last))
-        key = "brand_check_rewrite" if "immun" in q or "healthiest" in q else "brand_check_generic"
+        key = "brand-check-rewrite" if "immun" in q or "healthiest" in q else "brand-check-generic"
         if result.get("passed"):
             return "**Brand check passed.** No issues found by the rule-based checks." + MOCK_NOTE, trace
     elif "bogo" in q and any(w in q for w in ("increase", "lift", "sales", "how much")):
@@ -327,22 +399,22 @@ def run_mock(messages: list[dict]) -> tuple[str, list[dict]]:
     elif "competitor" in q:
         key = "competitor"
     elif "11 am" in q or "8 pm" in q or "send time" in q:
-        key = "send_time"
+        key = "send-time"
     elif "relaunch" in q or "matcha series" in q:
         _mock_call(trace, "list_rules")
         found = _mock_call(trace, "get_offers", date=today().isoformat())
-        key = "relaunch_active" if any(o["id"] == "matcha_launch_voucher" for o in found["active"]) else "relaunch_ended"
+        key = "relaunch-active" if any(o["id"] == "matcha_launch_voucher" for o in found["active"]) else "relaunch-ended"
     elif "july" in q:
         _mock_call(trace, "get_week_context", start_date="July 5")
         key = "july"
     elif "winter break" in q or "students gone" in q:
         _mock_call(trace, "get_week_context", start_date="2026-12-21")
         _mock_call(trace, "get_offers", date="2026-12-21")
-        key = "week_break"
+        key = "week-break"
     elif "dec 8" in q or "finals" in q:
         _mock_call(trace, "get_week_context", start_date="2026-12-08")
         _mock_call(trace, "get_offers", date="2026-12-08")
-        key = "week_dec8"
+        key = "week-dec8"
     elif "post ideas" in q or "stop by" in q:
         next_week = (today() + timedelta(days=7)).isoformat()
         _mock_call(trace, "get_week_context", start_date=next_week)
@@ -354,7 +426,7 @@ def run_mock(messages: list[dict]) -> tuple[str, list[dict]]:
     elif "nov 16" in q:
         _mock_call(trace, "get_week_context", start_date="2026-11-16")
         _mock_call(trace, "get_offers", date="2026-11-16")
-        key = "week_nov16"
+        key = "week-nov16"
     else:
         key = "fallback"
     return MOCK_ANSWERS[key] + MOCK_NOTE, trace

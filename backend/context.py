@@ -135,7 +135,15 @@ def write_guide(name: str, text: str) -> None:
 
 
 def list_rules() -> dict:
-    """Tool: return the client business rules so the agent can explain itself."""
+    """Agent tool: the client's business rules, so the model can cite and explain them.
+
+    The model calls this before citing a rule that never appears on a context card (for example
+    offer_must_be_on_file), and when the user asks why something was recommended.
+
+    Returns:
+        {"rules": [{"id", "description", "level": "must" | "guideline", "added"?: True}, ...]} from
+        data/rules.json. `added` marks rules the team added in the app.
+    """
     return load_rules()
 
 
@@ -201,6 +209,20 @@ def _mode(cmu: str, pitt: str) -> str:
 # ---------- context cards ----------
 
 def get_day_context(value: date | datetime | str, today: date | None = None) -> dict:
+    """Agent tool: the context card for one day. Code decides every fact on it; the model only words them.
+
+    Args:
+        value: the date as YYYY-MM-DD, or as the user wrote it ("Nov 16"). With no year, code picks the next
+            occurrence on or after today and says so in data_notes.
+        today: override for "today" (tests only).
+
+    Returns:
+        A dict with date, weekday, school_status ({"cmu", "pitt"}: semester / finals / break / no_data), mode,
+        season, hot_drink_flag, weather_class (an assumption from the month, not a forecast), events,
+        event_dip_flag, catering_flag, rules_triggered (rule ids this day triggers), active_offer_ids,
+        assumptions, placeholder_data and data_notes. School periods imported into data/events.csv override
+        data/calendar.csv.
+    """
     d, date_note = parse_date(value, today)
     key = d.isoformat()
     cal = _calendar()
@@ -278,6 +300,15 @@ def get_day_context(value: date | datetime | str, today: date | None = None) -> 
 
 
 def get_week_context(start_date: date | datetime | str, today: date | None = None) -> list[dict]:
+    """Agent tool: seven context cards in a row, one per day from start_date. The model calls it before planning a week.
+
+    Args:
+        start_date: the first day, as YYYY-MM-DD or as the user wrote it ("Dec 8").
+        today: override for "today" (tests only).
+
+    Returns:
+        A list of 7 get_day_context cards. If code had to choose the year, the first card's data_notes says so.
+    """
     start, _ = parse_date(start_date, today)
     cards = [get_day_context(start + timedelta(days=i)) for i in range(7)]
     if not isinstance(start_date, (date, datetime)):
@@ -286,3 +317,46 @@ def get_week_context(start_date: date | datetime | str, today: date | None = Non
         if note:
             cards[0]["data_notes"].insert(0, note)
     return cards
+
+
+MAX_EVENT_DAYS = 62
+
+
+def get_events(start_date: date | datetime | str, days: int = 7, today: date | None = None) -> dict:
+    """Agent tool: the local events and school periods on file for a date range.
+
+    Use it to answer "what's happening" questions or to look further ahead than one week. Planning still needs
+    get_week_context, which turns the same events into flags and rules.
+
+    Args:
+        start_date: the first day, as YYYY-MM-DD or as the user wrote it ("Dec 8").
+        days: how many days to cover, 1 to 62 (default 7).
+        today: override for "today" (tests only).
+
+    Returns:
+        {"start", "end", "events": [...], "school_periods": [...], "data_notes": [...]}. Each item has date,
+        weekday, name, type, school and source. events are city, campus, holiday and culture dates; a CMU
+        campus event has cmu_event true (the catering trigger). school_periods are imported semester, finals
+        and break days. Only dates in data/events.csv are returned: an empty list means none are on file, not
+        that nothing is happening.
+    """
+    start, note = parse_date(start_date, today)
+    days = int(days)
+    if not 1 <= days <= MAX_EVENT_DAYS:
+        raise ValueError(f"days must be between 1 and {MAX_EVENT_DAYS}, got {days}")
+    end = start + timedelta(days=days - 1)
+    ev = _events()
+    rows = ev[(ev["date"] >= start.isoformat()) & (ev["date"] <= end.isoformat())].sort_values("date")
+    events, periods = [], []
+    for _, r in rows.iterrows():
+        item = {"date": r["date"], "weekday": date.fromisoformat(r["date"]).strftime("%A"), "name": r["name"],
+                "type": r["type"], "school": r["school"] or "both", "source": r["source"]}
+        if r["type"] in SCHOOL_STATUS_TYPES:
+            periods.append(item)
+        else:
+            events.append({**item, "cmu_event": bool(r["cmu_event"])})
+    notes = [note] if note else []
+    if not events and not periods:
+        notes.append("No events on file for these dates. The team can import more calendars in the Calendars panel.")
+    return {"start": start.isoformat(), "end": end.isoformat(), "events": events, "school_periods": periods,
+            "data_notes": notes}

@@ -1,0 +1,18 @@
+[
+  {
+    "role": "user",
+    "content": "Write a post for our 50% off deal this Friday."
+  },
+  {
+    "role": "assistant",
+    "content": "No current offer is on file, and no terms were given in this conversation, so I can't write copy that states one. Which item, dates and terms should I use?\n\nTemplate to fill in:\n**Draft copy:** \"[ITEM] is on offer [DATES]. [TERMS]. Come say hi!\"\n**Why this works:** Short and friendly; the offer details are left as placeholders.\n**Why (rules):** none\n**HQ approval:**\n- Offer item, dates and terms"
+  },
+  {
+    "role": "user",
+    "content": "Did the taro BOGO beat last month's sales?"
+  },
+  {
+    "role": "assistant",
+    "content": "This proof of concept does not model sales and has no sales figures, so I can't say whether it beat anything. What's on file: past BOGO reviews compared the two Fridays before, the promo day, and the two Fridays after; the Taro BOGO window was Apr 3-May 1 2026 [rule: promo_before_after]. The figures themselves would have to come from your POS team."
+  }
+]

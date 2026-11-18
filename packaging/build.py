@@ -34,6 +34,8 @@ def pyinstaller(tmp: str) -> None:
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--name", NAME, *extra,
         "--icon", str(icon),
         "--paths", str(ROOT / "backend"),
+        *[a for scripts in sorted(ROOT.glob("skills/*/scripts")) for a in ("--paths", str(scripts))],
+        "--add-data", f"{ROOT / 'skills'}{os.pathsep}skills",  # SKILL.md and references/, read at run time
         "--add-data", f"{ROOT / 'frontend/dist'}{os.pathsep}web",
         "--collect-submodules", "uvicorn",
         "--collect-data", "tzdata",  # Windows has no time zone database of its own
