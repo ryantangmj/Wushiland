@@ -278,7 +278,7 @@ export default function ConceptForm({ draft, messageId, busy, setBusy, onCreated
             </div>
             <p className="text-gray-600">
               Suggested from your draft. Edit, reword, add or remove lines. The
-              picture gets exactly these words.
+              picture gets exactly these words, and you can move and restyle them after.
             </p>
             {blocks.map((b, i) => (
               <div key={i} className="flex gap-2">
@@ -419,7 +419,8 @@ export default function ConceptForm({ draft, messageId, busy, setBusy, onCreated
               )}
             </div>
             <p className="text-gray-600">
-              Your exact logo file is placed on the finished image by code. AI never sees or redraws it.
+              Your exact logo file is placed on the finished image by code. AI never sees or redraws it. You can move and
+              resize it afterwards with Edit words and logo.
             </p>
           </section>
 

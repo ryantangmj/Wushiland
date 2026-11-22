@@ -1,6 +1,6 @@
 """Local brand asset library: files in data/assets/, nothing uploaded anywhere else.
 
-Logos are placed on finished images here, by code. They are never sent to an image model, so the model can't
+Logos are placed on finished images by code, as a layer the browser draws. They are never sent to an image model, so the model can't
 redraw them, and only their size changes (always proportionally).
 """
 
@@ -89,15 +89,16 @@ def _brightness(img: Image.Image, mask: Image.Image | None = None) -> float | No
     return sum(gray) / len(gray) if gray else None
 
 
-def place_logo(image: Image.Image, logo_path: Path, position: str) -> tuple[Image.Image, list[str]]:
-    """Paste the logo onto a copy of the image, resized proportionally. Returns (image, warnings)."""
+def logo_layer(image: Image.Image, logo_path: Path, position: str) -> tuple[dict, list[str]]:
+    """Where the logo starts on the image, as an editable layer (fractions of the image size). The browser draws
+    the file itself, proportionally and unaltered. Returns (layer, warnings)."""
     warnings: list[str] = []
     logo = Image.open(logo_path).convert("RGBA")
     w, h = image.size
     target = round(w * LOGO_WIDTH)
     if logo.width >= target:
         logo = logo.resize((target, max(1, round(logo.height * target / logo.width))), Image.LANCZOS)
-    else:  # enlarging would blur the logo, so it stays at its real size
+    else:  # enlarging would blur the logo, so it starts at its real size
         warnings.append(f"The logo file is small ({logo.width}px wide), so it is shown smaller than usual. "
                         "Upload a larger version for sharper results.")
     margin = round(w * LOGO_MARGIN)
@@ -108,7 +109,6 @@ def place_logo(image: Image.Image, logo_path: Path, position: str) -> tuple[Imag
     alpha = logo.getchannel("A")
     behind, front = _brightness(image.crop(box), alpha), _brightness(logo, alpha)
     if behind is not None and front is not None and abs(behind - front) < MIN_CONTRAST:
-        warnings.append("The logo may be hard to see on this background. Try another corner or a lighter or darker logo.")
-    out = image.convert("RGBA")
-    out.alpha_composite(logo, (x, y))
-    return out.convert("RGB"), warnings
+        warnings.append("The logo may be hard to see on this background. Move it, or try a lighter or darker logo.")
+    layer = {"id": "logo", "kind": "logo", "name": logo_path.name, "x": x / w, "y": y / h, "w": logo.width / w}
+    return layer, warnings

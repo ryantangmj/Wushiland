@@ -192,7 +192,57 @@ export interface SavedImage {
   watermarked: boolean;
   warnings: string[];
   trace: TraceItem[];
+  layers: Layer[];
+  editable: boolean; // false for images made before the editor, whose words are part of the picture
 }
+
+/** Positions and sizes are shares of the image width (x, w, size) or height (y), so layers fit any display size. */
+export interface TextLayer {
+  id: string;
+  kind: "text";
+  label: string;
+  text: string;
+  x: number;
+  y: number;
+  w: number; // text box width; lines wrap inside it
+  size: number; // font size
+  color: string;
+  bold: boolean;
+  caps: boolean;
+  font: string;
+  align: "left" | "center" | "right";
+  locked: boolean; // offer lines: restyle and move only
+}
+
+export interface LogoLayer {
+  id: string;
+  kind: "logo";
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+}
+
+export type Layer = TextLayer | LogoLayer;
+
+export interface Fonts {
+  default: string;
+  allowed: string[];
+  override: string[];
+  allow_override: boolean;
+}
+
+export async function saveLayers(imageId: string, layers: Layer[]): Promise<SavedImage> {
+  const { res, body } = await send(`/api/images/${encodeURIComponent(imageId)}/layers`, json("PUT", { layers }));
+  if (!res.ok) {
+    const d = body.detail;
+    throw new Error(typeof d === "string" ? d : Array.isArray(d) ? "Some values are out of range." : `Save failed (${res.status})`);
+  }
+  return body as unknown as SavedImage;
+}
+
+export const getFonts = () => request<Fonts>("/api/fonts");
+export const setFontOverride = (allow_override: boolean) => request<Fonts>("/api/fonts", json("PUT", { allow_override }));
 
 export interface Offer {
   id: string;

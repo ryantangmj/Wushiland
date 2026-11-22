@@ -25,6 +25,10 @@ def _private_rules_file(tmp_path, monkeypatch):
     guide = tmp_path / "brand_guide.md"
     shutil.copy(context.GUIDE_PATHS["brand_guide"], guide)
     monkeypatch.setitem(context.GUIDE_PATHS, "brand_guide", guide)
+    import concept
+    fonts = tmp_path / "fonts.json"
+    shutil.copy(concept.FONTS_PATH, fonts)
+    monkeypatch.setattr(concept, "FONTS_PATH", fonts)
     context.load_rules.cache_clear()
     context._events.cache_clear()
     yield

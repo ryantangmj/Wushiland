@@ -61,35 +61,37 @@ def test_path_traversal_is_refused():
             assets.asset_path("logos", name)
 
 
-def test_logo_keeps_its_proportions_and_exact_pixels():
+def test_logo_layer_starts_in_the_corner_at_the_usual_width():
     path = assets.ASSETS_DIR / "logos" / "l.png"
     path.parent.mkdir(parents=True)
     path.write_bytes(png((400, 100), (10, 20, 30, 255)))
-    out, warnings = assets.place_logo(Image.new("RGB", (1000, 1000), "white"), path, "top_left")
+    layer, warnings = assets.logo_layer(Image.new("RGB", (1000, 1000), "white"), path, "top_left")
     assert warnings == []
-    w = round(1000 * assets.LOGO_WIDTH)
-    margin = round(1000 * assets.LOGO_MARGIN)
-    assert out.getpixel((margin + 5, margin + 5)) == (10, 20, 30)
-    assert out.getpixel((margin + w - 2, margin + w // 4 - 2)) == (10, 20, 30)
-    assert out.getpixel((margin + 5, margin + w // 4 + 3)) == (255, 255, 255)  # height followed the width
+    assert layer == {"id": "logo", "kind": "logo", "name": "l.png", "x": assets.LOGO_MARGIN, "y": assets.LOGO_MARGIN,
+                     "w": assets.LOGO_WIDTH}
+    layer, _ = assets.logo_layer(Image.new("RGB", (1000, 2000), "white"), path, "bottom_right")
+    assert layer["x"] == 1 - assets.LOGO_WIDTH - assets.LOGO_MARGIN
+    assert layer["y"] == (2000 - 55 - 40) / 2000  # the height follows the width: 220 x 55
 
 
 def test_small_logo_is_not_enlarged_and_low_contrast_warns():
     path = assets.ASSETS_DIR / "logos" / "s.png"
     path.parent.mkdir(parents=True)
     path.write_bytes(png((50, 20)))
-    _, warnings = assets.place_logo(Image.new("RGB", (1000, 1000), "black"), path, "bottom_center")
+    layer, warnings = assets.logo_layer(Image.new("RGB", (1000, 1000), "black"), path, "bottom_center")
+    assert layer["w"] == 0.05
     assert any("small" in w for w in warnings) and any("hard to see" in w for w in warnings)
 
 
-def test_concept_places_logo_and_says_so_in_the_trace():
+def test_concept_adds_logo_as_a_layer_and_says_so_in_the_trace():
     upload("logo.png", png((400, 100), (255, 0, 0, 255)))
     r = client.post("/api/concept-image", json={"post_idea": "Warm tea", "logo": "logo.png", "logo_position": "bottom_left"})
     assert r.status_code == 200, r.text
     body = r.json()
     assert any(t["tool"] == "logo_overlay" for t in body["trace"])
+    assert [l["name"] for l in body["layers"] if l["kind"] == "logo"] == ["logo.png"]
     img = Image.open(io.BytesIO(client.get(body["url"]).content)).convert("RGB")
-    assert img.getpixel((60, img.height - 60)) == (255, 0, 0)
+    assert img.getpixel((60, img.height - 60)) != (255, 0, 0)  # the background file itself stays logo-free
 
 
 def test_concept_with_unknown_logo_is_400():

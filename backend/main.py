@@ -402,6 +402,65 @@ def image_get(image_id: str, user: dict = Depends(current_user)) -> FileResponse
         raise HTTPException(status_code=404, detail="No such image.") from None
 
 
+class TextLayer(BaseModel):
+    id: str = Field(max_length=40)
+    kind: Literal["text"]
+    label: str = Field(max_length=40)
+    text: str = Field(min_length=1, max_length=200)
+    x: float = Field(ge=0, le=1)  # top-left corner and box width, as shares of the image width / height
+    y: float = Field(ge=0, le=1)
+    w: float = Field(ge=0.02, le=1)
+    size: float = Field(ge=0.005, le=0.3)  # font size as a share of the image width
+    color: str = Field(max_length=7)
+    bold: bool = False
+    caps: bool = False
+    font: str = Field(max_length=60)
+    align: Literal["left", "center", "right"] = "center"
+    locked: bool = False
+
+
+class LogoLayer(BaseModel):
+    id: str = Field(max_length=40)
+    kind: Literal["logo"]
+    name: str = Field(max_length=255)
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(ge=0.02, le=1)
+
+
+class LayersIn(BaseModel):
+    layers: list[TextLayer | LogoLayer] = Field(max_length=12)
+
+
+@app.put("/api/images/{image_id}/layers")
+def image_layers(image_id: str, body: LayersIn, user: dict = Depends(current_user)) -> JSONResponse:
+    try:
+        details = history.image_details(user["id"], image_id)
+        if "layers" not in details:
+            raise HTTPException(status_code=400, detail="This image was made before the editor, so its words are part of "
+                                                        "the picture and can't be edited.")
+        layers = concept.validate_layers([l.model_dump() for l in body.layers], details)
+        return JSONResponse(history.update_layers(user["id"], image_id, layers))
+    except history.NotFound:
+        raise HTTPException(status_code=404, detail="No such image.") from None
+    except concept.ConceptError as e:
+        return JSONResponse(status_code=e.status, content=e.body)
+
+
+class FontOverride(BaseModel):
+    allow_override: bool
+
+
+@app.get("/api/fonts")
+def fonts_get() -> dict:
+    return concept.load_fonts()
+
+
+@app.put("/api/fonts")
+def fonts_put(body: FontOverride, _: dict = Depends(admin_user)) -> dict:
+    return concept.set_font_override(body.allow_override)
+
+
 class SuggestRequest(BaseModel):
     post_idea: str = Field(min_length=1, max_length=500)
     caption: str | None = Field(default=None, max_length=4000)

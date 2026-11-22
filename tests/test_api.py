@@ -223,21 +223,30 @@ def test_concept_dirty_prompt_twice_is_422_and_skips_image_api(monkeypatch):
     assert r.status_code == 422 and r.json()["problems"] and len(calls) == 2
 
 
+def _texts(body: dict) -> dict:
+    return {l["label"]: l["text"] for l in body["layers"] if l["kind"] == "text"}
+
+
 def test_concept_text_comes_from_code_not_the_model(monkeypatch):
     monkeypatch.setenv("WUSHILAND_TODAY", "2026-10-31")
     body = concept_post(text_blocks=[{"label": "Headline", "text": "The Matcha Series is back"}], offer_id="matcha_launch_voucher").json()
-    prompt = body["image_prompt"]
-    assert '"The Matcha Series is back"' in prompt
-    assert '"Buy any Matcha Series drink, get a voucher for a FREE one on your next visit"' in prompt
-    assert '"30 October 2026 - 01 November 2026"' in prompt
-    assert "Fine print" not in prompt  # the record has none: nothing invented
+    assert _texts(body) == {
+        "Headline": "The Matcha Series is back",
+        "Offer line": "Buy any Matcha Series drink, get a voucher for a FREE one on your next visit",
+        "Dates": "30 October 2026 - 01 November 2026",
+    }  # no Fine print: the record has none, so nothing is invented
     assert any("no fine print" in w for w in body["warnings"])
-    assert any(t["tool"] == "text_to_render" for t in body["trace"])
+    assert any(t["tool"] == "text_layers" for t in body["trace"])
+    locked = {l["label"]: l["locked"] for l in body["layers"]}
+    assert locked == {"Headline": False, "Offer line": True, "Dates": True}
+    # the words are layers drawn by code: the image model is still asked for a picture with no text at all
+    assert "no text, no letters, no numbers" in body["image_prompt"] and "Matcha Series is back" not in body["image_prompt"]
 
 
 def test_concept_without_text_keeps_the_no_text_constraint():
-    prompt = concept_post().json()["image_prompt"]
-    assert "no text, no letters, no numbers" in prompt and "Text to render" not in prompt
+    body = concept_post().json()
+    assert "no text, no letters, no numbers" in body["image_prompt"]
+    assert body["layers"] == [] and body["editable"] is True
 
 
 def test_concept_text_block_with_offer_language_is_400():
@@ -250,7 +259,7 @@ def test_concept_text_block_with_offer_language_is_400():
 def test_concept_typed_offer_spells_out_terms_and_dates(monkeypatch):
     monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
     body = concept_post(offer_text="Buy one get one", offer_start="2026-11-03", offer_end="2026-11-03").json()
-    assert '"Buy one get one"' in body["image_prompt"] and '"03 November 2026"' in body["image_prompt"]
+    assert _texts(body) == {"Offer line": "Buy one get one", "Dates": "03 November 2026"}
     assert any("typed by you" in w for w in body["warnings"])
 
 
@@ -309,18 +318,18 @@ def test_edit_rule_changes_description_only():
 
 # ---------- editable text blocks ----------
 
-def test_concept_blocks_are_rendered_in_hierarchy_with_offer_lines_last(monkeypatch):
+def test_concept_layers_stack_in_hierarchy_with_offer_lines_last(monkeypatch):
     monkeypatch.setenv("WUSHILAND_TODAY", "2026-11-02")
     body = concept_post(text_blocks=[
         {"label": "Headline", "text": "Warm up with us"},
         {"label": "Subheading", "text": "Tea first, every cup"},
         {"label": "Call to action", "text": "Come say hi"},
     ], offer_text="Buy one get one", offer_start="2026-11-03").json()
-    prompt = body["image_prompt"]
-    order = [prompt.index(x) for x in ("Headline (largest", "Subheading (medium", "Call to action (small",
-                                       "Offer line (prominent", "Dates (small caps")]
-    assert order == sorted(order)
-    assert '"Warm up with us"' in prompt and '"Buy one get one"' in prompt
+    by = {l["label"]: l for l in body["layers"]}
+    top = [by[x]["y"] for x in ("Headline", "Subheading", "Offer line", "Dates")]
+    assert top == sorted(top) and by["Call to action"]["y"] > 0.8  # top lines stack down, the call to action sits low
+    assert by["Headline"]["size"] > by["Subheading"]["size"] > by["Dates"]["size"]
+    assert all(0 <= l["x"] <= 1 and 0 <= l["y"] <= 1 for l in body["layers"])
 
 
 def test_too_many_or_unknown_blocks_are_rejected():
