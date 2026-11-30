@@ -32,7 +32,8 @@ export async function loadLogos(layers: Layer[], cache: Record<string, HTMLImage
 }
 
 export const fontCss = (l: TextLayer, width: number) =>
-  `${l.bold ? "bold " : ""}${Math.max(1, Math.round(l.size * width))}px "${l.font}", serif`;
+  // Exact (fractional) size: scaling text and box together then never changes where the words wrap.
+  `${l.bold ? "bold " : ""}${Math.max(1, l.size * width).toFixed(2)}px "${l.font}", serif`;
 
 /** Words wrapped to fit maxWidth. A word longer than the box gets its own line. Typed line breaks are kept. */
 export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {

@@ -28,11 +28,12 @@ const MAX_LOGOS = 2;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 interface Drag {
-  mode: "move" | "resize";
+  mode: "move" | "scale" | "width"; // scale: corner, both directions; width: text box edge only
   id: string;
   startX: number;
   startY: number;
   orig: Layer;
+  origBox: Box;
 }
 
 interface Props {
@@ -99,11 +100,12 @@ export default function ConceptEditor({ image, onSaved, onClose }: Props) {
 
   function startDrag(e: PointerEvent<HTMLElement>, mode: Drag["mode"], id: string) {
     const layer = layers.find((l) => l.id === id);
-    if (!layer) return;
+    const origBox = boxes.find((b) => b.id === id);
+    if (!layer || !origBox) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const p = toImage(e);
-    drag.current = { mode, id, startX: p.x, startY: p.y, orig: layer };
+    drag.current = { mode, id, startX: p.x, startY: p.y, orig: layer, origBox };
   }
 
   function onCanvasDown(e: PointerEvent<HTMLDivElement>) {
@@ -119,8 +121,18 @@ export default function ConceptEditor({ image, onSaved, onClose }: Props) {
     const p = toImage(e);
     const dx = (p.x - d.startX) / W;
     const dy = (p.y - d.startY) / H;
-    if (d.mode === "move") update(d.id, { x: clamp(d.orig.x + dx, 0, 0.98), y: clamp(d.orig.y + dy, 0, 0.98) });
-    else update(d.id, { w: clamp(d.orig.w + dx, 0.03, 1 - d.orig.x) });
+    if (d.mode === "move") {
+      update(d.id, { x: clamp(d.orig.x + dx, 0, 0.98), y: clamp(d.orig.y + dy, 0, 0.98) });
+    } else if (d.mode === "width") {
+      update(d.id, { w: clamp(d.orig.w + dx, 0.03, 1 - d.orig.x) });
+    } else {
+      // Corner: dragging right, down or diagonally scales the whole item, keeping its proportions.
+      const b = d.origBox;
+      const want = (b.w + (p.x - d.startX) + b.h + (p.y - d.startY)) / (b.w + b.h);
+      const s = clamp(want, 0.03 / d.orig.w, (1 - d.orig.x) / d.orig.w); // stay on the image
+      if (d.orig.kind === "logo") update(d.id, { w: d.orig.w * s });
+      else update(d.id, { w: d.orig.w * s, size: clamp(d.orig.size * s, 0.005, 0.3) });
+    }
   }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
@@ -220,15 +232,23 @@ export default function ConceptEditor({ image, onSaved, onClose }: Props) {
               {outline && (
                 <div className="pointer-events-none absolute border-2 border-dashed border-sky-500" style={outline}>
                   <div
-                    className="pointer-events-auto absolute -bottom-2 -right-2 h-4 w-4 cursor-ew-resize rounded-sm border-2 border-white bg-sky-500"
-                    title="Drag to resize"
-                    onPointerDown={(e) => selected && startDrag(e, "resize", selected)}
+                    className="pointer-events-auto absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-sm border-2 border-white bg-sky-500"
+                    title="Drag to make bigger or smaller"
+                    onPointerDown={(e) => selected && startDrag(e, "scale", selected)}
                   />
+                  {current?.kind === "text" && (
+                    <div
+                      className="pointer-events-auto absolute -right-1.5 top-1/2 h-6 w-3 -translate-y-1/2 cursor-ew-resize rounded-sm border-2 border-white bg-sky-500"
+                      title="Drag to change the box width (where the words wrap)"
+                      onPointerDown={(e) => selected && startDrag(e, "width", selected)}
+                    />
+                  )}
                 </div>
               )}
             </div>
             <p className="mt-2 text-xs text-gray-600">
-              Drag to move, drag the blue corner to resize, arrow keys to nudge (Shift for bigger steps). The background
+              Drag to move. Drag the blue corner in any direction to make it bigger or smaller; for text, the side
+              handle changes only the box width. Arrow keys nudge (Shift for bigger steps). The background
               picture only changes by generating again with a different look or idea.
             </p>
           </div>
