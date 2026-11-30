@@ -141,3 +141,14 @@ def test_the_background_file_has_no_words_or_logo():
     bg = Image.open(io.BytesIO(client.get(image["url"]).content)).convert("RGB")
     assert bg.getpixel((60, 60)) != (255, 0, 0)
     assert any(l["kind"] == "logo" for l in image["layers"])
+
+
+def test_an_older_install_without_fonts_json_still_works(tmp_path, monkeypatch):
+    import concept
+    monkeypatch.setattr(concept, "FONTS_PATH", tmp_path / "missing" / "fonts.json")
+    image = make()  # concept generation reads the default font
+    assert image["layers"][0]["font"] == concept.DEFAULT_FONTS["default"]
+    assert client.get("/api/fonts").json()["allowed"] == concept.DEFAULT_FONTS["allowed"]
+    assert save(image, image["layers"]).status_code == 200
+    concept.FONTS_PATH.parent.mkdir()
+    assert client.put("/api/fonts", json={"allow_override": True}).json()["allow_override"] is True  # creates the file

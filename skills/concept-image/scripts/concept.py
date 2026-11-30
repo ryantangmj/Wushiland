@@ -324,8 +324,15 @@ MAX_LOGOS = 2
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
+DEFAULT_FONTS = {"default": "Georgia", "allowed": ["Georgia", "Times New Roman", "Palatino"],
+                 "override": ["Helvetica", "Arial", "Trebuchet MS", "Verdana", "Courier New"], "allow_override": False}
+
+
 def load_fonts() -> dict:
-    """The brand fonts staff may pick, plus the wider list HQ can allow (allow_override)."""
+    """The brand fonts staff may pick, plus the wider list HQ can allow (allow_override). An install whose data
+    folder predates fonts.json (the Mac app copies data/ only on first run) gets the defaults."""
+    if not FONTS_PATH.is_file():
+        return dict(DEFAULT_FONTS)
     return json.loads(FONTS_PATH.read_text(encoding="utf-8"))
 
 
