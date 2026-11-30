@@ -32,7 +32,8 @@ def _conversation(c: Conversation) -> dict:
 
 def image_dict(img: ConceptImage) -> dict:
     return {"id": img.id, "url": f"/api/images/{img.id}", "message_id": img.message_id,
-            "created_at": db.aware(img.created_at).isoformat(), **img.details}
+            "created_at": db.aware(img.created_at).isoformat(), "layers": [], **img.details,
+            "editable": "layers" in img.details}  # images made before the editor have their words baked in
 
 
 def _message(m: Message, images: list[dict]) -> dict:
@@ -162,6 +163,25 @@ def save_image(user_id: str, message_id: int | None, filename: str, details: dic
             conv = s.get(Conversation, msg.conversation_id) if msg else None
             if conv is not None:
                 conv.updated_at = db.utcnow()
+        s.commit()
+        return image_dict(img)
+
+
+def image_details(user_id: str, image_id: str) -> dict:
+    with db.session() as s:
+        img = s.get(ConceptImage, image_id)
+        if img is None or img.user_id != user_id:
+            raise NotFound(image_id)
+        return dict(img.details)
+
+
+def update_layers(user_id: str, image_id: str, layers: list[dict]) -> dict:
+    """Save edited text and logo layers. The background file never changes."""
+    with db.session() as s:
+        img = s.get(ConceptImage, image_id)
+        if img is None or img.user_id != user_id:
+            raise NotFound(image_id)
+        img.details = {**img.details, "layers": layers}  # a new dict, so SQLAlchemy sees the JSON change
         s.commit()
         return image_dict(img)
 

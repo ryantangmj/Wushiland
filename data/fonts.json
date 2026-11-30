@@ -1,0 +1,7 @@
+{
+  "default": "Georgia",
+  "allowed": ["Georgia", "Times New Roman", "Palatino"],
+  "override": ["Helvetica", "Arial", "Trebuchet MS", "Verdana", "Courier New"],
+  "allow_override": false,
+  "note": "Placeholder fonts installed on every Mac and Windows computer, matching the visual guide's serif. Replace with HQ's approved fonts when Ben sends them. 'allowed' fonts are always offered; 'override' fonts only when an admin turns on the HQ override."
+}

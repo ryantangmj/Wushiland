@@ -1,6 +1,7 @@
 """Staff-inspiration concept images: prompt writer -> prompt check -> image API.
 
-Never final art. The model writes a text-free image prompt; code checks it.
+Never final art. The model writes a text-free image prompt; code checks it. Words and logos are layers that code
+places over the background and staff can move and restyle (validate_layers checks every edit).
 """
 
 from __future__ import annotations
@@ -95,15 +96,19 @@ def _fmt_date(iso: str) -> str:
 BLOCK_LABELS = ("Headline", "Subheading", "Body", "Call to action")
 MAX_BLOCKS = 5
 MAX_BLOCK_CHARS = 120
-LAYOUT_HINTS = {
-    "Headline": "largest text, top area",
-    "Subheading": "medium text, under the headline",
-    "Body": "small readable text block",
-    "Call to action": "small line near the bottom",
-    "Offer line": "prominent, directly below the headline",
-    "Dates": "small caps, beneath the offer line",
-    "Fine print": "very small block in a lower corner",
+# Starting look of each kind of line: size is a share of the image width; "top" lines stack down from the top and
+# "bottom" lines stack up from the bottom. Staff move and restyle them afterwards in the editor.
+LAYER_STYLE = {
+    "Headline": {"size": 0.075, "bold": True, "caps": True, "group": "top"},
+    "Subheading": {"size": 0.042, "bold": False, "caps": False, "group": "top"},
+    "Body": {"size": 0.03, "bold": False, "caps": False, "group": "top"},
+    "Offer line": {"size": 0.045, "bold": True, "caps": False, "group": "top"},
+    "Dates": {"size": 0.028, "bold": False, "caps": True, "group": "top"},
+    "Call to action": {"size": 0.034, "bold": True, "caps": False, "group": "bottom"},
+    "Fine print": {"size": 0.018, "bold": False, "caps": False, "group": "bottom"},
 }
+TEXT_COLOR = {"dark_premium": "#F5EFE0"}  # light text on the dark style; dark text everywhere else
+DEFAULT_TEXT_COLOR = "#1F1F1F"
 
 
 def offer_strings(offer: dict | None) -> list[tuple[str, str]]:
@@ -158,15 +163,6 @@ def _custom_offer(req: dict, day: date) -> dict | None:
     if end < day:
         raise ConceptError(400, {"detail": f"That offer ended before today ({day.isoformat()}). Past offers are history only."})
     return {"mechanic": text, "start": start.isoformat(), "end": end.isoformat(), "fine_print": []}
-
-
-def with_text(prompt: str, strings: list[tuple[str, str]]) -> str:
-    """Lift the no-text constraint for exactly these strings. Added by code after the prompt check passed."""
-    prompt = re.sub(r"no text, no letters, no numbers,", "no text other than the exact strings listed below,", prompt, flags=re.I)
-    lines = "\n".join(f'- {label} ({LAYOUT_HINTS.get(label, "text")}): "{text}"' for label, text in strings)
-    return (prompt + "\nThe no-text constraint is lifted ONLY for the exact strings below. Render each one character for "
-            "character, spelled exactly as written, in a clean high-contrast serif, laid out as a clear hierarchy in the empty space (sizes as noted). "
-            "Add no other words, letters, numbers or logos anywhere.\nText to render:\n" + lines)
 
 
 # ---------- prompt writer ----------
@@ -268,15 +264,19 @@ def _write_prompt(req: dict, offer: dict | None, hot: bool, trace: list[dict],
 
 # ---------- image ----------
 
-def _mock_image(style: str, fmt: str, size: str, first_line: str, strings: list[tuple[str, str]] | None = None) -> Image.Image:
+MOCK_COLORS = {"hq_zen": (232, 226, 210), "local_bold": (247, 205, 40), "dark_premium": (48, 40, 34),
+               "bright_studio": (244, 240, 232), "campus_pitt": (40, 70, 150), "campus_cmu": (150, 30, 40)}
+
+
+def _mock_image(style: str, fmt: str, size: str) -> Image.Image:
+    """A plain demo background in the style's main color. The text and logo layers go on top, as in real use."""
     w, h = (int(x) for x in size.split("x"))
-    img = Image.new("RGB", (w, h), (232, 226, 210))
+    color = MOCK_COLORS.get(style, (232, 226, 210))
+    img = Image.new("RGB", (w, h), color)
     d = ImageDraw.Draw(img)
-    big, small = ImageFont.load_default(size=w // 12), ImageFont.load_default(size=w // 34)
-    y = h // 4
-    for text, font in (("DEMO CONCEPT", big), (f"{style} / {fmt}", small), (first_line[:60], small), *[(f"{l.split(' (')[0]}: {t}"[:60], small) for l, t in strings or []]):
-        d.text((w // 14, y), text, font=font, fill=(60, 60, 50))
-        y += font.size * 2
+    font = ImageFont.load_default(size=w // 40)
+    ink = (255, 255, 255) if sum(color) < 380 else (60, 60, 50)
+    d.text((w // 14, h // 2), f"DEMO BACKGROUND  {style} / {fmt}", font=font, fill=ink)
     return img
 
 
@@ -315,6 +315,108 @@ def _validate_blocks(blocks: list[dict]) -> None:
             raise ConceptError(400, {"detail": f"The {b['label']} text can't go on the image ({'; '.join(problems)}). "
                                                "Offer wording, prices and dates come only from the Offer menu or the "
                                                "offer fields.", "problems": problems})
+
+
+# ---------- editable layers (text and logo, drawn over the background by the browser) ----------
+
+FONTS_PATH = DATA_DIR / "fonts.json"
+MAX_LOGOS = 2
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+DEFAULT_FONTS = {"default": "Georgia", "allowed": ["Georgia", "Times New Roman", "Palatino"],
+                 "override": ["Helvetica", "Arial", "Trebuchet MS", "Verdana", "Courier New"], "allow_override": False}
+
+
+def load_fonts() -> dict:
+    """The brand fonts staff may pick, plus the wider list HQ can allow (allow_override). An install whose data
+    folder predates fonts.json (the Mac app copies data/ only on first run) gets the defaults."""
+    if not FONTS_PATH.is_file():
+        return dict(DEFAULT_FONTS)
+    return json.loads(FONTS_PATH.read_text(encoding="utf-8"))
+
+
+def set_font_override(on: bool) -> dict:
+    fonts = {**load_fonts(), "allow_override": bool(on)}
+    FONTS_PATH.write_text(json.dumps(fonts, indent=2) + "\n", encoding="utf-8")
+    return fonts
+
+
+def _block_height(size: float, text: str, width: float, aspect: float, wide: bool) -> float:
+    """Share of the image height a wrapped text block takes, erring on the tall side so blocks don't overlap
+    (the browser does the real wrapping). Capitals and bold letters are wider."""
+    per_line = max(1, int(width / (size * (0.75 if wide else 0.6))))
+    lines, line = 1, 0
+    for word in text.split():
+        if line and line + 1 + len(word) > per_line:
+            lines, line = lines + 1, len(word)
+        else:
+            line += (1 if line else 0) + len(word)
+    return lines * size * 1.2 * aspect
+
+
+def default_layers(strings: list[tuple[str, str]], style: str, size: str, top: float = 0.06,
+                   bottom: float = 0.96) -> list[dict]:
+    """Starting text layers: the exact strings, stacked down from the top or up from the bottom. Offer lines come
+    from the offer record, so they are locked: staff can restyle and move them but not reword or remove them."""
+    w_px, h_px = (int(x) for x in size.split("x"))
+    aspect = w_px / h_px  # converts a share of the width into a share of the height
+    font, color = load_fonts()["default"], TEXT_COLOR.get(style, DEFAULT_TEXT_COLOR)
+    offer_labels = {"Offer line", "Dates", "Fine print"}
+    layers = []
+    for i, (label, text) in enumerate(strings):
+        look = LAYER_STYLE.get(label, LAYER_STYLE["Body"])
+        small = label == "Fine print"
+        x, w = (0.06, 0.6) if small else (0.08, 0.84)
+        height = _block_height(look["size"], text, w, aspect, look["caps"] or look["bold"])
+        if look["group"] == "top":
+            y, top = top, top + height + 0.015
+        else:
+            bottom -= height
+            y, bottom = bottom, bottom - 0.015
+        layers.append({"id": f"t{i}", "kind": "text", "label": label, "text": text, "x": x, "y": y, "w": w,
+                       "size": look["size"], "color": color, "bold": look["bold"], "caps": look["caps"],
+                       "font": font, "align": "left" if small else "center", "locked": label in offer_labels})
+    return layers
+
+
+def validate_layers(layers: list[dict], details: dict) -> list[dict]:
+    """Check edited layers before they are saved. Raises ConceptError(400) with a message for the user.
+    Free text gets the same checks as when the image was made; offer lines must be exactly the original ones."""
+    fonts = load_fonts()
+    allowed = set(fonts["allowed"]) | (set(fonts["override"]) if fonts.get("allow_override") else set())
+    original_locked = sorted((l["label"], l["text"]) for l in details.get("layers", []) if l.get("locked"))
+    locked, free, logos = [], [], []
+    for layer in layers:
+        if layer["kind"] == "logo":
+            try:
+                assets.asset_path("logos", layer["name"])
+            except (KeyError, assets.AssetError):
+                raise ConceptError(400, {"detail": f"The logo '{layer['name']}' is not in the asset library."}) from None
+            logos.append(layer)
+            continue
+        if layer["font"] not in allowed:
+            raise ConceptError(400, {"detail": f"The font '{layer['font']}' is not an allowed brand font."})
+        if not _HEX.match(layer["color"]):
+            raise ConceptError(400, {"detail": f"'{layer['color']}' is not a color like #1F1F1F."})
+        if layer.get("locked"):
+            locked.append((layer["label"], layer["text"]))
+            continue
+        if layer["label"] not in BLOCK_LABELS:
+            raise ConceptError(400, {"detail": f"'{layer['label']}' is not a kind of line staff can add."})
+        problems = check_text_block(layer["text"])
+        if problems:
+            raise ConceptError(400, {"detail": f"The {layer['label']} text can't go on the image ({'; '.join(problems)}). "
+                                               "Offer wording, prices and dates come only from the offer.",
+                                     "problems": problems})
+        free.append(layer)
+    if sorted(locked) != original_locked:
+        raise ConceptError(400, {"detail": "The offer lines (🔒) come from the offer and can't be reworded or removed."})
+    if len(free) > MAX_BLOCKS:
+        raise ConceptError(400, {"detail": f"At most {MAX_BLOCKS} text lines are allowed on an image."})
+    if len(logos) > MAX_LOGOS:
+        raise ConceptError(400, {"detail": f"At most {MAX_LOGOS} logos are allowed on an image."})
+    return layers
 
 
 # ---------- suggested text ----------
@@ -394,17 +496,12 @@ def make_concept(req: dict) -> dict:
 
     if custom:
         warnings.append("Offer terms were typed by you, not on file. No fine print is included.")
-    if strings:
-        prompt = with_text(prompt, strings)
-        trace.append({"tool": "text_to_render", "arguments": {}, "result": {l: t for l, t in strings}})
-        warnings.append("Text on the image is drawn by the AI model and can be misspelled. Check every letter, number "
-                        "and date against the source before anyone uses it.")
-        if (offer or custom) and not (offer or custom).get("fine_print"):
-            warnings.append("The offer record has no fine print, so none is printed.")
+    if (offer or custom) and not (offer or custom).get("fine_print"):
+        warnings.append("The offer record has no fine print, so none is printed.")
     size = SIZES[req["format"]]
 
     if agent.mock_mode():
-        img = _mock_image(req["style"], req["format"], size, prompt.splitlines()[0], strings)
+        img = _mock_image(req["style"], req["format"], size)
     else:
         try:
             png = image_gen.generate(prompt, size)
@@ -414,12 +511,26 @@ def make_concept(req: dict) -> dict:
     trace.append({"tool": "image_api", "arguments": {"model": image_gen.image_model(), "size": size, "mock": agent.mock_mode()},
                   "result": "ok"})
 
+    # Words and logo are layers drawn by code over the text-free background, so they are spelled exactly and can
+    # be moved and restyled in the editor. The image model never sees them.
+    logo = None
     if logo_path:
-        img, logo_warnings = assets.place_logo(img, logo_path, req["logo_position"])
+        logo, logo_warnings = assets.logo_layer(img, logo_path, req["logo_position"])
         warnings += logo_warnings
+    # Text starts clear of a logo in the same band, so nothing overlaps before anyone edits it.
+    top = 0.06
+    if logo and req["logo_position"].startswith("top"):
+        with Image.open(logo_path) as f:
+            top = logo["y"] + logo["w"] * (f.height / f.width) * img.width / img.height + 0.02
+    bottom = logo["y"] - 0.02 if logo and req["logo_position"].startswith("bottom") else 0.96
+    layers = default_layers(strings, req["style"], f"{img.width}x{img.height}", top, bottom)
+    if strings:
+        trace.append({"tool": "text_layers", "arguments": {}, "result": {l: t for l, t in strings}})
+    if logo:
+        layers.append(logo)
         trace.append({"tool": "logo_overlay", "arguments": {"logo": req["logo"], "position": req["logo_position"]},
-                      "result": "placed by code, unaltered; the logo file was not sent to the image model"})
+                      "result": "placed by code as a layer, unaltered; the logo file was not sent to the image model"})
 
     filename = _save_png(img.convert("RGB"))
     return {"filename": filename, "image_prompt": prompt, "style": req["style"], "format": req["format"], "size": size,
-            "watermarked": False, "warnings": warnings, "trace": trace}
+            "watermarked": False, "warnings": warnings, "trace": trace, "layers": layers}
