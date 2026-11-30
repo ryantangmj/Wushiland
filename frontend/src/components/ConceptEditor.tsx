@@ -129,9 +129,13 @@ export default function ConceptEditor({ image, onSaved, onClose }: Props) {
       // Corner: dragging right, down or diagonally scales the whole item, keeping its proportions.
       const b = d.origBox;
       const want = (b.w + (p.x - d.startX) + b.h + (p.y - d.startY)) / (b.w + b.h);
-      const s = clamp(want, 0.03 / d.orig.w, (1 - d.orig.x) / d.orig.w); // stay on the image
-      if (d.orig.kind === "logo") update(d.id, { w: d.orig.w * s });
-      else update(d.id, { w: d.orig.w * s, size: clamp(d.orig.size * s, 0.005, 0.3) });
+      const s = Math.max(want, 0.03 / d.orig.w);
+      // At the right edge the item slides left to make room. A logo stops at the full image width; text keeps
+      // growing in size and wraps onto more lines once its box is full width.
+      const w = Math.min(d.orig.w * s, 1);
+      const x = Math.min(d.orig.x, 1 - w);
+      if (d.orig.kind === "logo") update(d.id, { w, x });
+      else update(d.id, { w, x, size: clamp(d.orig.size * s, 0.005, 0.3) });
     }
   }
 
