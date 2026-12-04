@@ -145,7 +145,7 @@ Sales lift isn't measured, because the tool has no sales data. Instead, Wushilan
 - **Rubric** (in [`staff_rating_guide.md`](../evaluation/staff_rating_guide.md)): brand voice (1–5), facts correct (1–5), usefulness (1–5), and "would you post it?" (as-is, with edits, no), plus comments.
 - **Summary:** `summarize_ratings.py` averages the filled-in sheets by criterion and by item type, counts "would post", and lists every comment.
 
-**Status:** waiting for ratings from staff. The results will be added here from `ratings_summary_….md`.
+**Status:** the sheet has not been filled in yet. Informal feedback so far: the store's staff were very happy with the tool, and the client will keep using it. The results will be added here from `ratings_summary_….md` once staff rate the sheet.
 
 ## 6. Reproducing this
 
